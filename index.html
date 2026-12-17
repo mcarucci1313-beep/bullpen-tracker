@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bullpen tracker</title>
+<meta name="claude:search" content="A pitch-by-pitch bullpen charting app for college pitching coaches. Pick the pitch type, tap the catcher's target and the exact spot the ball crossed the zone, pick the velo, mark hit or missed spot, add a note to any pitch, and get live strike rate, hit-spot rate, miss tendencies and per-pitch breakdowns. Styled in royal blue and orange with a tiger logo. Keeps a staff roster, session history and location heat maps, and exports CSV or a bullpen summary report to Google Docs. Similar to a bullpen chart, pitch charting sheet or command tracker.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a4088">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bullpen">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f7f9,#0e1224);--panel:light-dark(#fff,#171d36);--ink:light-dark(#141a33,#eceff8);--mute:light-dark(#596079,#a0a8c4);
+--line:light-dark(#dcdde6,#2b3354);--grass:#2a4088;--grass2:#22346f;--clay:#e8641b;--dirt:light-dark(#ead7c4,#3a2a1f);--chalk:light-dark(#fff,#f2f2ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:24px}h3{font-size:19px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--clay);border-color:var(--clay);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+input,select,textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--grass);color:#fff;padding-top:14px;padding-bottom:0;
+ background-image:repeating-linear-gradient(90deg,transparent 0 60px,rgba(255,255,255,.035) 60px 120px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px}
+header h1{font-family:Poppins,"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;font-size:clamp(24px,3.6vw,34px);padding-bottom:14px;display:flex;align-items:center;gap:12px}
+header h1 img{width:clamp(52px,7vw,68px);aspect-ratio:1;object-fit:contain;background:#fff;border-radius:50%;padding:5px;border:3px solid var(--clay)}
+header{border-bottom:5px solid var(--clay)}
+nav a[aria-current]{box-shadow:inset 0 4px 0 var(--clay)}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:#d6def5;text-decoration:none;font-weight:600;padding:10px 16px 12px;border-radius:10px 10px 0 0;min-height:44px;display:block}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+#sync{font-size:14px;color:#d6def5;padding-bottom:14px}
+main{padding-top:20px;padding-bottom:48px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+[hidden]{display:none!important}
+
+/* session bar */
+#sbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:16px}
+#sbar .who{font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,4vw,40px);font-weight:700;line-height:1}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;width:min(240px,60vw)}
+.prog i{display:block;height:100%;background:var(--clay)}
+
+/* log layout */
+.log{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.log{grid-template-columns:minmax(0,1fr)}}
+.zonecard{background:var(--grass2);border-radius:16px;padding:18px 16px 22px;color:#fff;position:relative}
+#prompt{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;margin-bottom:10px;min-height:30px}
+#prompt small{font-family:Barlow,sans-serif;font-size:14px;font-weight:500;color:#d6def5;margin-left:6px}
+.zwrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;max-width:470px;margin:0 auto}
+.side{writing-mode:vertical-rl;font-size:13px;color:#d6def5;letter-spacing:.02em}
+.side.l{transform:rotate(180deg)}
+#zone{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));aspect-ratio:1;background:var(--dirt);border-radius:8px;position:relative;overflow:hidden;color:var(--ink);cursor:crosshair;touch-action:manipulation}
+#zone button{border:0;border-radius:0;min-height:0;padding:0;background:transparent;border-right:1px dashed rgba(0,0,0,.12);border-bottom:1px dashed rgba(0,0,0,.12);cursor:crosshair}
+#zone button.s{background:var(--chalk)}
+#zone button:focus-visible{outline-offset:-3px}
+.sz{position:absolute;left:20%;top:20%;width:60%;height:60%;border:3px solid #111;pointer-events:none;border-radius:2px}
+:root[data-theme=dark] .sz{border-color:#000}
+.pd{position:absolute;width:6.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:1.5px solid rgba(0,0,0,.45);pointer-events:none}
+.pd.old{opacity:.8}
+.pd.last{border:3px solid #111;opacity:1}
+.pd.stg{width:9%;border:3px solid #fff;box-shadow:0 0 0 3px #111}
+.tgm{position:absolute;width:11%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:4px solid var(--clay);pointer-events:none}
+.tgm::before,.tgm::after{content:"";position:absolute;background:var(--clay);left:50%;top:50%;transform:translate(-50%,-50%)}
+.tgm::before{width:140%;height:2px}.tgm::after{width:2px;height:140%}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);display:inline-block}
+.plate{width:34%;margin:14px auto 0;aspect-ratio:2/1;background:#fff;clip-path:polygon(0 0,100% 0,100% 45%,50% 100%,0 45%)}
+.zfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.zfoot button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.tog{display:flex;align-items:center;gap:8px;color:#fff;font-size:15px;min-height:44px;padding:0 6px}
+.tog input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--clay)}
+
+#types{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+#types button{height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;text-align:left;border-left:6px solid var(--c);padding:0 10px}
+#types button b{font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1}
+#types button span{font-size:13px;color:var(--mute)}
+#types button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+#types button[aria-pressed=true] span{color:#fff}
+#types .more{grid-column:1/-1;margin-top:2px}
+#types .more div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#types .more button{height:44px;flex-direction:row;align-items:center;gap:6px;border-left-width:4px;font-weight:700}
+#types .more button span{font-weight:500}
+.velo{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:8px;align-items:end}
+#stage{margin-top:12px;border-width:2px}
+#stage.on{border-color:var(--clay)}
+#stitle{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1.1}
+#vchips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+#vchips button{padding:0;font-family:"Barlow Condensed",sans-serif;font-size:21px}
+
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nchips button{min-height:38px;font-size:14px;font-weight:500;padding:0 10px;border-radius:20px}
+.pn{display:block;font-size:14px;color:var(--mute);font-style:italic}
+.pnedit{display:flex;gap:6px;margin-top:4px}.pnedit input{min-height:40px}.pnedit button{min-height:40px;font-size:14px}
+#vchips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.spot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.spot button{min-height:58px;font-size:18px}
+#bhit{background:#1f7a4a;border-color:#1f7a4a;color:#fff}
+#bhit.sug{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #1f7a4a}
+#bmiss{background:#9b2c2c;border-color:#9b2c2c;color:#fff}
+#bmiss.sug{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #9b2c2c}
+.velo input{text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .num{font-size:clamp(28px,3.6vw,38px)}
+.kpi .lab{font-size:13px;color:var(--mute)}
+.kpi.hot .num{color:var(--clay)}
+@media(max-width:420px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.trow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.tname{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;border-left:5px solid var(--c);padding-left:7px;line-height:1.1}
+.bars{display:grid;gap:3px}
+.bar{height:9px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--clay))}
+.bar.sp i{background:var(--ink);opacity:.75}
+.tstat{font-size:14px;text-align:right;white-space:nowrap}
+.tmiss{grid-column:2/4;font-size:13px;color:var(--mute)}
+
+#plog{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto}
+#plog li{display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto;row-gap:4px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+#plog li:first-child{border-top:0}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--line);white-space:nowrap}
+.tag.k{background:color-mix(in srgb,var(--clay) 22%,transparent)}
+button.tag{min-height:36px;border:0;padding:0 10px}
+.tag.hit{background:#1f7a4a;color:#fff}.tag.miss{background:#9b2c2c;color:#fff}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;background:var(--c)}
+#plog button{min-height:36px;padding:0 10px;font-size:14px}
+
+.sec{margin-top:20px}
+.sec h3{margin-bottom:8px}
+
+/* setup / empty */
+.setup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+.hero{background:var(--grass2);color:#fff;border-radius:16px;padding:24px;min-height:280px;position:relative;overflow:hidden}
+.hero h2{font-size:clamp(32px,4.4vw,46px);max-width:14ch}
+.hero p{color:#dce3f7;max-width:46ch}
+.hero .logo{float:right;width:clamp(120px,22vw,200px);background:#fff;border-radius:18px;padding:12px;margin:0 0 12px 16px;border:4px solid var(--clay)}
+.hero h2,#sbar .who{font-family:Poppins,"Barlow Condensed",sans-serif;font-style:italic;font-weight:800}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .full{grid-column:1/-1}
+.arsenal{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.arsenal label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:44px;color:var(--ink);cursor:pointer;font-size:15px}
+.arsenal input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--clay)}
+
+/* history */
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+#heat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));aspect-ratio:1;max-width:400px;margin:10px auto 0;border-radius:8px;overflow:hidden;position:relative;background:var(--dirt)}
+#heat div{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:600;border:1px solid rgba(0,0,0,.06)}
+#heat div b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+#heat .lo{color:var(--ink)}
+#trend .tr{display:grid;grid-template-columns:84px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td button{min-height:38px;font-size:14px;padding:0 10px}
+.scroll{overflow-x:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+#printarea{display:none}
+#printarea *{font-family:Arial,sans-serif;letter-spacing:normal}#printarea table{width:auto;border-collapse:collapse;margin:0}#printarea td,#printarea th{border:1px solid #000;padding:2pt 4pt}#printarea h1{font-size:20pt;margin:6pt 0}#printarea h2{font-size:15pt;margin:10pt 0 4pt}#printarea ul{padding-left:20pt}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important;color:#000;background:#fff}#printarea table{font-size:10pt}#printarea h2{break-after:avoid}#printarea table{break-inside:auto}#printarea tr{break-inside:avoid}}
+@media(prefers-reduced-motion:no-preference){.prog i,.bar i{transition:width .25s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <h1><img src="tiger.png" alt="">Bullpen tracker</h1>
+ <span id="sync">Connecting…</span>
+ <nav aria-label="Views"><a href="#log" id="n-log">Chart</a><a href="#history" id="n-history">History</a><a href="#roster" id="n-roster">Staff</a></nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<div id="loading" class="card"><h2>Loading the staff…</h2><p class="mute" id="loadmsg">Connecting to team storage.</p><button id="offline" hidden>Use on this device only</button></div>
+
+<!-- CHART VIEW -->
+<section id="v-log" hidden>
+ <div id="setup" class="setup" hidden>
+  <div class="hero">
+   <img class="logo" src="logo.png" alt="Bullpen Tracker tiger logo">
+   <h2>Start a bullpen</h2>
+   <p>Pick the arm and the pitch, tap where it crossed, tap the velo, then hit spot or missed. Strike rate, hit-spot rate and velo update with every pitch<span id="heroshare">, and the whole staff sees the same sessions</span>.</p>
+   <div id="todayList"></div>
+  </div>
+  <div class="card">
+   <div id="noStaff" hidden><h2>Add your staff first</h2><p class="mute">Each pitcher needs a name, throwing hand and pitch mix.</p><a href="#roster"><button class="pri">Add pitchers</button></a></div>
+   <form id="sform" class="form">
+    <label class="full">Pitcher<select id="sp"></select></label>
+    <label>Date<input id="sd" type="date"></label>
+    <label>Planned pitches<input id="sn" type="number" inputmode="numeric" min="1" max="150" value="30"></label>
+    <label class="full">Catcher / coach<input id="sc" placeholder="Optional"></label>
+    <label class="full">Plan for today<textarea id="sg" placeholder="e.g. 3 sets of 10, FB away to both sides, SL back-foot to LHH"></textarea></label>
+    <button class="pri full" id="sgo" type="submit">Start charting</button>
+   </form>
+  </div>
+ </div>
+
+ <div id="live" hidden>
+  <div id="sbar">
+   <div><div class="who" id="who"></div><div class="mute small" id="whosub"></div></div>
+   <div><div class="small mute" id="progtxt"></div><div class="prog"><i id="progbar"></i></div></div>
+   <div class="row" style="margin-left:auto">
+    <button id="bgdoc" class="pri">Send to Google Doc</button>
+    <button id="bcopy" class="ghost">Copy summary</button>
+    <button id="bcsv" class="ghost">Export CSV</button>
+    <button id="bend">End session</button>
+   </div>
+  </div>
+  <div class="log">
+   <div class="zonecard">
+    <div id="prompt"></div>
+    <div class="zwrap">
+     <span class="side l" id="sideL"></span>
+     <div id="zone" role="grid" aria-label="Strike zone, catcher's view"></div>
+     <span class="side" id="sideR"></span>
+    </div>
+    <div class="plate" aria-hidden="true"></div>
+    <div class="zfoot">
+     <button id="bclr" hidden>Clear target</button>
+     <button id="bundo">Undo last</button>
+    </div>
+   </div>
+   <div>
+    <div id="types" role="group" aria-label="Pitch type"></div>
+    <div class="card" id="stage">
+     <div id="stitle">Pitch 1</div>
+     <div class="small mute" id="ssub">Tap the zone to place the pitch.</div>
+     <div id="vchips" role="group" aria-label="Velo"></div>
+     <div class="velo">
+      <button id="vdn" aria-label="Velo down 1">−</button>
+      <label>Velo (mph)<input id="velo" type="number" inputmode="decimal" step="0.1" min="40" max="110" placeholder="—"></label>
+      <button id="vup" aria-label="Velo up 1">+</button>
+     </div>
+     <label class="tog" style="color:var(--ink);padding:0"><input type="checkbox" id="vhold"> Keep velo for the next pitch</label>
+     <label style="margin-top:6px">Note for this pitch (optional)<input id="pnote" maxlength="200" autocomplete="off" placeholder="e.g. yanked it, good depth, shook to this"></label>
+     <div id="nchips" class="nchips"></div>
+     <div class="spot"><button id="bhit" disabled>Hit spot</button><button id="bmiss" disabled>Missed spot</button></div>
+     <div class="row" style="margin-top:8px"><button id="bcancel" class="ghost" disabled>Cancel this pitch</button><span class="small mute">Keys: H hit · M miss · Esc cancel</span></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h3>By pitch</h3><div id="bytype"></div><p class="note">Colored bar is strike rate, dark bar is hit-spot rate.</p></div>
+   </div>
+  </div>
+  <div class="log sec">
+   <div class="card"><h3>Pitch log</h3><ol id="plog"></ol></div>
+   <div class="card"><label>Session notes<textarea id="notes" placeholder="Mechanics cues, feel, what to carry to the next pen"></textarea></label></div>
+  </div>
+ </div>
+</section>
+
+<!-- HISTORY -->
+<section id="v-history" hidden>
+ <div class="row" style="margin-bottom:14px">
+  <h2 class="grow">Bullpen history</h2>
+  <label style="width:min(260px,100%)">Pitcher<select id="hp"></select></label>
+  <label style="width:min(180px,100%)">Pitch<select id="ht"></select></label>
+ </div>
+ <div class="hgrid">
+  <div class="card"><h3 id="heatTitle">Where it ended up</h3><div class="small mute" id="heatSub"></div><div id="heat"></div><p class="note">Catcher's view. Inner 3×3 is the zone. Numbers are share of pitches thrown there.</p></div>
+  <div class="card"><h3>Command trend</h3><div class="small mute">Strike % (bar) and hit-spot % by session, newest first.</div><div id="trend"></div></div>
+ </div>
+ <div class="card sec">
+  <div class="row"><h3 class="grow">Sessions</h3>
+   <label style="width:min(200px,100%)">Day<select id="hd"></select></label>
+   <button id="hgdoc" class="pri" style="align-self:flex-end">Day summary to Google Doc</button>
+   <button id="hcsv" class="ghost" style="align-self:flex-end">Export all to CSV</button></div>
+  
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Pitcher</th><th>Pitches</th><th>Strike %</th><th>Hit spot %</th><th>Top velo</th><th></th></tr></thead><tbody id="htab"></tbody></table></div>
+ </div>
+</section>
+
+<!-- ROSTER -->
+<section id="v-roster" hidden>
+ <div class="setup">
+  <div class="card">
+   <h2 id="rtitle">Add a pitcher</h2>
+   <form id="rform" class="form" style="margin-top:12px">
+    <label class="full">Name<input id="rn" required autocomplete="off"></label>
+    <label>Number<input id="rnum" inputmode="numeric" maxlength="3"></label>
+    <label>Throws<select id="rh"><option value="R">Right</option><option value="L">Left</option></select></label>
+    <label>Class / role<input id="rrole" placeholder="e.g. Jr · Weekend SP"></label>
+    <div class="full"><label>Pitch mix</label><div class="arsenal" id="rars"></div></div>
+    <button class="pri" id="rsave" type="submit">Add pitcher</button>
+    <button type="button" id="rcancel" hidden>Cancel</button>
+   </form>
+  </div>
+  <div class="card"><h2>Staff</h2><div id="rlist" class="sec"></div></div>
+  <div class="card"><h2>Backup &amp; share</h2>
+   <p class="mute" id="bkmsg" style="margin:6px 0 12px">Save a backup file of every pitcher and bullpen. Load another coach's backup file to add their sessions to this tablet. Nothing already here is removed.</p>
+   <div class="row"><button class="pri" id="bksave" type="button">Save backup file</button><button class="ghost" id="bkload" type="button">Load backup file</button>
+   <input type="file" id="bkfile" accept=".json,application/json" hidden></div></div>
+ </div>
+</section>
+
+</div></main>
+<div id="toast" hidden role="status"></div>
+<div id="gbox" class="card" hidden role="status" style="position:fixed;right:16px;bottom:16px;max-width:min(420px,calc(100vw - 32px));z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.25)"><div id="gmsg"></div><div class="row" style="margin-top:10px"><a id="glink" target="_blank" rel="noopener" hidden><button class="pri">Open the doc</button></a><button id="gclose" class="ghost">Close</button></div></div>
+
+<div id="printarea"></div>
+<script>
+{
+const TYPES=[['FB','4-seam','#d7263d'],['SI','Sinker','#f46036'],['CT','Cutter','#8c5e3c'],['SL','Slider','#1b98e0'],['SW','Sweeper','#0f7c8c'],['CB','Curveball','#5b3fd6'],['CH','Changeup','#2a9d5c'],['SP','Splitter','#b8860b'],['KC','Knuckle curve','#7a3fb0'],['SC','Screwball','#c2185b'],['KN','Knuckleball','#607080'],['OT','Other','#444']];
+const TC=Object.fromEntries(TYPES.map(t=>[t[0],t]));
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');if(!m)return esc(s);return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const inZone=i=>{const r=i/5|0,c=i%5;return r>0&&r<4&&c>0&&c<4};
+const pct=(a,b)=>b?Math.round(100*a/b):null;
+const pf=v=>v==null?'—':v+'%';
+// exact placement: x,y run 0-1 across the charted area (catcher's view); zone is the middle 60%.
+// A pitch is a strike when any part of the ball touches the zone (ball radius ~0.05 of the chart).
+const BR=0.05,cellOf=(x,y)=>Math.min(4,Math.floor(y*5))*5+Math.min(4,Math.floor(x*5));
+const ctr=i=>({x:(i%5+.5)/5,y:((i/5|0)+.5)/5});
+const pxy=q=>q.x!=null?{x:q.x,y:q.y}:ctr(q.a);
+const gxy=q=>q.gx!=null?{x:q.gx,y:q.gy}:q.g!=null?ctr(q.g):null;
+const isK=q=>{if(q.x==null)return inZone(q.a);return q.x>=.2-BR&&q.x<=.8+BR&&q.y>=.2-BR&&q.y<=.8+BR};
+const spotOf=q=>q.h!=null?q.h:q.g!=null?q.g===q.a:null;
+
+const S={pitchers:[],sessions:[],view:'log',cur:null,type:null,pend:null,stage:null,targets:false,histP:'all',histT:'all',ready:false};
+let db=null,local=false;
+const loaded={};
+
+/* ---------- data cleaning (shared data is untrusted) ---------- */
+const cleanP=(id,d)=>({id,name:String(d.name||'Unnamed').slice(0,60),num:String(d.num||'').slice(0,3),hand:d.hand==='L'?'L':'R',role:String(d.role||'').slice(0,40),ars:Array.isArray(d.ars)?d.ars.filter(t=>TC[t]):['FB'],created:+d.created||0});
+const okIdx=v=>Number.isInteger(v)&&v>=0&&v<25;
+const cleanS=(id,d)=>({id,pid:String(d.pid||''),pname:String(d.pname||'').slice(0,60),date:String(d.date||''),catcher:String(d.catcher||'').slice(0,60),plan:Math.max(1,Math.min(150,+d.plan||30)),goal:String(d.goal||'').slice(0,500),notes:String(d.notes||'').slice(0,2000),created:+d.created||0,updated:+d.updated||0,
+ pitches:(Array.isArray(d.pitches)?d.pitches:[]).filter(p=>p&&TC[p.t]&&okIdx(p.a)).map(p=>{const u=v=>typeof v==='number'&&v>=0&&v<=1;const o={t:p.t,a:p.a,g:okIdx(p.g)?p.g:null,v:typeof p.v==='number'&&p.v>30&&p.v<120?p.v:null,ts:+p.ts||0};if(u(p.x)&&u(p.y)){o.x=p.x;o.y=p.y}if(u(p.gx)&&u(p.gy)&&o.g!=null){o.gx=p.gx;o.gy=p.gy}if(typeof p.h==='boolean')o.h=p.h;if(typeof p.n==='string'&&p.n.trim())o.n=p.n.slice(0,200);return o})});
+
+/* ---------- storage: team db with an offline outbox, else this device ---------- */
+const OBX='bullpen:outbox',CACHE='bullpen:cache:';
+let outbox={};try{const o=JSON.parse(localStorage.getItem(OBX)||'{}');if(o&&typeof o==='object')outbox=o}catch(e){}
+let flushing=false,netDown=navigator.onLine===false,syncErr='',cacheT=0;
+function saveOutbox(){try{localStorage.setItem(OBX,JSON.stringify(outbox))}catch(e){syncErr='Tablet storage full — reconnect to sync'}}
+function setSync(t){$('sync').textContent=t}
+function nOut(){return Object.keys(outbox).length}
+function status(){
+ if(local)return setSync(STANDALONE?'Saved on this tablet':'Saved on this device');
+ if(syncErr)return setSync(syncErr);
+ const n=nOut();
+ if(netDown||navigator.onLine===false)return setSync(n?'Offline · saved on this tablet, will sync when back online':'Offline · all saved');
+ setSync(n?'Syncing…':'Saved · shared with staff');
+}
+function find(col,id){return S[col].find(x=>x.id===id)}
+function put(col,id){
+ if(local){saveLocal(col);status();return}
+ const o=find(col,id);if(!o)return;const {id:_,...body}=o;
+ outbox[col+'/'+id]={op:'set',col,id,data:body};saveOutbox();status();flushAll();
+}
+function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();
+ if(local){saveLocal(col);return}
+ outbox[col+'/'+id]={op:'del',col,id};saveOutbox();status();flushAll();
+}
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),ms))])}
+async function flushAll(){
+ if(flushing||!db||local||!nOut())return;flushing=true;let again=false;
+ try{
+  for(const k of Object.keys(outbox)){
+   const e=outbox[k];if(!e)continue;const ref=db.collection(e.col).doc(e.id);
+   try{
+    await withTimeout(e.op==='del'?ref.delete():ref.set(e.data),12000);
+    if(outbox[k]===e){delete outbox[k];saveOutbox()}else again=true;
+    netDown=false;syncErr='';
+   }catch(err){
+    console.error(err);const c=err&&err.code;
+    if(c==='invalid_argument')syncErr='View-only: changes kept on this tablet';
+    else if(c==='quota_exceeded')syncErr='Team storage full — delete old sessions';
+    else if(c==='revoked')syncErr='Access removed — changes kept on this tablet';
+    else netDown=true;
+    again=false;break;
+   }
+  }
+ }finally{flushing=false;status()}
+ if(again||(nOut()&&!netDown&&!syncErr))setTimeout(flushAll,50);
+}
+setInterval(()=>{if(nOut()){syncErr='';flushAll()}},15000);
+addEventListener('online',()=>{netDown=false;syncErr='';status();flushAll()});
+addEventListener('offline',()=>{netDown=true;status()});
+function saveLocal(col){try{localStorage.setItem('bullpen:'+col,JSON.stringify(S[col]))}catch(e){}}
+function clean(col,id,d){return col==='pitchers'?cleanP(String(id),d):cleanS(String(id),d)}
+function withOutbox(col,arr){
+ const m=new Map(arr.map(d=>[d.id,d]));
+ for(const k in outbox){const e=outbox[k];if(!e||e.col!==col)continue;
+  if(e.op==='del')m.delete(e.id);else m.set(e.id,clean(col,e.id,e.data))}
+ return [...m.values()];
+}
+function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{
+ for(const col of ['pitchers','sessions']){
+  const strip=a=>a.map(({id,...d})=>({id,...d}));
+  try{localStorage.setItem(CACHE+col,JSON.stringify(strip(S[col])))}
+  catch(e){if(col==='sessions'){const cut=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
+   try{localStorage.setItem(CACHE+col,JSON.stringify(strip(S[col].filter(x=>x.date>=cut))))}catch(e2){}}}
+ }},1000)}
+const STANDALONE=!window.claude;
+async function seedRoster(){ // first run on a new tablet: load the staff list that ships with the app
+ try{if(localStorage.getItem('bullpen:pitchers')!==null)return;const r=await fetch('roster.json');if(!r.ok)return;const a=await r.json();
+  if(!Array.isArray(a)||S.pitchers.length)return;S.pitchers=a.map(d=>clean('pitchers',d.id,d));saveLocal('pitchers');render()}catch(e){}
+}
+function startLocal(){
+ local=true;db=null;
+ for(const col of ['pitchers','sessions']){let a=[];try{a=JSON.parse(localStorage.getItem('bullpen:'+col)||'[]')}catch(e){}
+  S[col]=(Array.isArray(a)?a:[]).map(d=>clean(col,d.id,d));}
+ status();S.ready=true;render();
+ if(STANDALONE)seedRoster();
+}
+function startDb(){
+ // Show the last copy saved on this tablet (plus unsynced changes) right away, so charting works with no signal.
+ let had=false;
+ for(const col of ['pitchers','sessions']){let a=[];try{a=JSON.parse(localStorage.getItem(CACHE+col)||'[]')}catch(e){}
+  if(!Array.isArray(a))a=[];if(a.length)had=true;S[col]=withOutbox(col,a.map(d=>clean(col,d.id,d)));}
+ if(had||nOut()){S.ready=true;status();render()}
+ const timer=setTimeout(()=>{if(!S.ready){$('loadmsg').textContent="Team storage can't be reached yet. Keep waiting, or chart on this device only.";$('offline').hidden=false}},10000);
+ for(const col of ['pitchers','sessions']){
+  db.collection(col).onSnapshot(s=>{
+   S[col]=withOutbox(col,s.docs.map(d=>clean(col,d.id,d.data())));
+   if(!s.metadata.fromCache){loaded[col]=1;saveCache()}
+   if(loaded.pitchers&&loaded.sessions){clearTimeout(timer);if(netDown&&!nOut())netDown=false}
+   if(S.ready||s.docs.length||(loaded.pitchers&&loaded.sessions)){S.ready=true;status();render()}
+  },e=>{console.error(e);clearTimeout(timer);S.ready=true;syncErr=nOut()?'':'Team storage unavailable';status();render()});
+ }
+ flushAll();
+}
+$('offline').onclick=startLocal;
+
+/* ---------- stats ---------- */
+function stats(ps,hand){
+ const o={n:ps.length,k:0,tg:0,hit:0,near:0,nt:0,v:[],by:{}};
+ for(const p of ps){
+  const b=o.by[p.t]||(o.by[p.t]={n:0,k:0,tg:0,hit:0,near:0,nt:0,v:[],dx:0,dy:0});
+  const sp=spotOf(p),g=gxy(p),a=pxy(p);
+  for(const x of [o,b]){x.n+= x===o?0:1;if(isK(p))x.k++;if(p.v)x.v.push(p.v);
+   if(sp!=null){x.tg++;if(sp)x.hit++}
+   if(g){x.nt++;const dy=(a.y-g.y)*5,dx=(a.x-g.x)*5;if(Math.abs(dx)<=1&&Math.abs(dy)<=1)x.near++;if(x===b){b.dy+=dy;b.dx+=dx*(hand==='L'?1:-1)}}}
+ }
+ return o;
+}
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const maxv=a=>a.length?Math.max(...a):null;
+function tendency(b){
+ if(b.nt<3)return '';
+ const y=b.dy/b.nt,x=b.dx/b.nt,parts=[];
+ if(y<=-.35)parts.push('up');if(y>=.35)parts.push('down');
+ if(x>=.35)parts.push('arm side');if(x<=-.35)parts.push('glove side');
+ return parts.length?'Misses '+parts.join(' & ')+` (avg miss ${Math.abs(y).toFixed(1)} box ${y<0?'up':'down'}, ${Math.abs(x).toFixed(1)} box ${x>0?'arm':'glove'} side)`:'No miss pattern — misses scattered';
+}
+const ROWN=['above the zone','up','middle','down','below the zone'];
+function locName(i,hand){const r=i/5|0,c=i%5;const arm=hand==='L'?c>2:c<2,glove=hand==='L'?c<2:c>2;
+ const h=c===2?'middle':(Math.abs(c-2)===2?'off the plate ':'')+(arm?'arm side':glove?'glove side':'');return ROWN[r]+', '+h}
+
+/* ---------- rendering ---------- */
+function curS(){return S.cur&&find('sessions',S.cur)}
+function pitcherOf(s){return s&&find('pitchers',s.pid)}
+function render(){
+ if(!S.ready)return;
+ $('loading').hidden=true;
+ for(const v of ['log','history','roster']){$('v-'+v).hidden=S.view!==v;const a=$('n-'+v);if(S.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(S.view==='log')renderLog();else if(S.view==='history')renderHistory();else renderRoster();
+}
+function fillSelect(sel,opts,val){
+ if(document.activeElement===sel)return;
+ const html=opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+ if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}
+ if(opts.some(o=>o[0]===val))sel.value=val;
+}
+const pLabel=p=>(p.num?'#'+p.num+' ':'')+p.name+' ('+p.hand+'HP)';
+
+function renderLog(){
+ const s=curS();
+ $('setup').hidden=!!s;$('live').hidden=!s;
+ if(!s){
+  const has=S.pitchers.length>0;$('noStaff').hidden=has;$('sform').hidden=!has;
+  const ps=[...S.pitchers].sort((a,b)=>a.name.localeCompare(b.name));
+  fillSelect($('sp'),ps.map(p=>[p.id,pLabel(p)]),$('sp').value);
+  if(!$('sd').value)$('sd').value=today();
+  const td=S.sessions.filter(x=>x.date===today()).sort((a,b)=>b.updated-a.updated);
+  $('todayList').innerHTML=td.length?`<h3 style="margin:18px 0 8px">Today's pens</h3>`+td.map(x=>{const st=stats(x.pitches);return `<button class="ghost" data-open="${esc(x.id)}" style="color:#fff;border-color:rgba(255,255,255,.3);margin:0 6px 6px 0">${esc(x.pname)} · ${st.n} pitches · ${pf(pct(st.k,st.n))} K</button>`}).join(''):'';
+  return;
+ }
+ const p=pitcherOf(s)||{hand:'R',ars:TYPES.map(t=>t[0]),name:s.pname,num:''};
+ const st=stats(s.pitches,p.hand);
+ $('who').textContent=(p.num?'#'+p.num+' ':'')+(p.name||s.pname);
+ $('whosub').textContent=[p.hand+'HP',fmtDate(s.date),s.catcher&&'Catching: '+s.catcher,s.goal].filter(Boolean).join(' · ');
+ $('progtxt').textContent=`${st.n} of ${s.plan} pitches`;
+ $('progbar').style.width=Math.min(100,100*st.n/s.plan)+'%';
+ $('progbar').style.background=st.n>s.plan?'#d7263d':'';
+ // sides (catcher's view): RHP arm side is catcher's left
+ $('sideL').textContent=p.hand==='R'?'Arm side':'Glove side';$('sideR').textContent=p.hand==='R'?'Glove side':'Arm side';
+ // types
+ const ars=(p.ars&&p.ars.length?p.ars:['FB']);
+ if(!S.type||!TC[S.type])S.type=ars[0];
+ const more=TYPES.map(t=>t[0]).filter(t=>!ars.includes(t));
+ $('types').innerHTML=ars.map((t,i)=>`<button data-t="${t}" style="--c:${TC[t][2]}" aria-pressed="${S.type===t}"><b>${t}<span style="font-family:Barlow;font-weight:500"> · ${st.by[t]?st.by[t].n:0}</span></b><span>${i+1} · ${TC[t][1]}</span></button>`).join('')+
+  `<div class="more"><span class="small mute">New pitch? Tap it — it's added to his mix when you log it.</span><div>${more.map(t=>`<button data-t="${t}" style="--c:${TC[t][2]}" aria-pressed="${S.type===t}">${t} <span>${TC[t][1]}</span></button>`).join('')}</div></div>`;
+ // prompt
+ const tc=TC[S.type],n=s.pitches.length+1;
+ $('prompt').innerHTML=S.stage?`Hit spot or missed?<small>tap the zone again to adjust</small>`:S.targets&&!S.pend?`Tap the glove target<small>${esc(tc[1])}</small>`:`Tap exactly where it crossed<small>${esc(tc[1])}${S.pend?' · target set':''}</small>`;
+ $('bclr').hidden=!S.pend||!!S.stage;
+ $('bundo').disabled=!s.pitches.length;
+ // zone: 25 tap areas + exact pitch marks
+ let dots=s.pitches.map((q,i)=>{const c=pxy(q);return `<i class="pd${i===s.pitches.length-1&&!S.stage?' last':' old'}" style="left:${c.x*100}%;top:${c.y*100}%;background:${TC[q.t][2]}"></i>`}).join('');
+ if(S.pend)dots+=`<i class="tgm" style="left:${S.pend.x*100}%;top:${S.pend.y*100}%"></i>`;
+ if(S.stage)dots+=`<i class="pd stg" style="left:${S.stage.x*100}%;top:${S.stage.y*100}%;background:${tc[2]}"></i>`;
+ $('zone').innerHTML=Array.from({length:25},(_,i)=>`<button data-z="${i}" class="${inZone(i)?'s':''}" aria-label="${esc(locName(i,p.hand))}"></button>`).join('')+'<div class="sz"></div>'+dots;
+ // stage panel
+ const sv=parseFloat($('velo').value);
+ $('stage').classList.toggle('on',!!S.stage);
+ $('stitle').textContent=`Pitch ${n} · ${tc[1]}${S.stage&&!isNaN(sv)?' · '+sv:''}`;
+ $('ssub').textContent=S.stage?`${isK(S.stage)?'Strike':'Ball'} · ${locName(cellOf(S.stage.x,S.stage.y),p.hand)} · pick the velo, then hit or miss`:S.targets&&!S.pend?'Tap the glove target first, then where the ball crossed.':'Tap the zone where the ball crossed.';
+ const base=veloBase(s,S.type);
+ $('vchips').innerHTML=Array.from({length:10},(_,i)=>base-5+i).map(v=>`<button data-v="${v}" aria-pressed="${Math.round(sv)===v}">${v}</button>`).join('');
+ const sug=S.stage&&S.pend?Math.hypot(S.stage.x-S.pend.x,S.stage.y-S.pend.y)<=.1:null;
+ for(const [id,on] of [['bhit',sug===true],['bmiss',sug===false]]){$(id).disabled=!S.stage;$(id).classList.toggle('sug',!!on)}
+ $('bcancel').disabled=!S.stage&&!S.pend;
+ // kpis
+ const vmax=maxv(st.by[S.type]?.v||[]);
+ $('kpis').innerHTML=[[st.n,'Pitches'],[pf(pct(st.k,st.n)),'Strike %',1],[pf(pct(st.hit,st.tg)),'Hit spot %',1],[(()=>{const f=s.pitches.filter(q=>FBT.includes(q.t)&&q.v).map(q=>q.v);return f.length?Math.max(...f):'—'})(),'Top FB velo']].map(([v,l,h])=>`<div class="kpi${h?' hot':''}"><div class="num">${v}</div><div class="lab">${l}</div></div>`).join('');
+ // by type
+ const order=ars.concat(Object.keys(st.by).filter(t=>!ars.includes(t)));
+ const rows=order.filter(t=>st.by[t]).map(t=>{const b=st.by[t],k=pct(b.k,b.n),h=pct(b.hit,b.tg),av=avg(b.v),mx=maxv(b.v);
+  return `<div class="trow" style="--c:${TC[t][2]}"><div class="tname">${t}</div><div class="bars"><div class="bar"><i style="width:${k||0}%"></i></div><div class="bar sp"><i style="width:${h||0}%"></i></div></div>
+  <div class="tstat"><b>${b.n}</b> · ${pf(k)} K · ${pf(h)} spot${av?`<br>${av.toFixed(1)} avg / ${mx.toFixed(1)} top`:''}</div><div class="tmiss">${esc(tendency(b))}</div></div>`}).join('');
+ $('bytype').innerHTML=rows||'<p class="mute">No pitches yet. Pick a pitch type and start tapping the zone.</p>';
+ // log
+ if(document.activeElement?.id!=='nedit')$('plog').innerHTML=s.pitches.map((q,i)=>({q,i})).reverse().map(({q,i})=>{
+  const k=isK(q),sp=spotOf(q),c=pxy(q);
+  return `<li><span class="mute">${i+1}</span><span class="chip" style="--c:${TC[q.t][2]}">${q.t}</span><span>${q.v?`<b>${q.v}</b> · `:'<span class="mute">no velo</span> · '}${k?'Strike':'Ball'} · ${esc(locName(cellOf(c.x,c.y),p.hand))}${k&&!inZone(cellOf(c.x,c.y))?' (edge)':''}${noteEdit===i?`<span class="pnedit"><input id="nedit" maxlength="200" value="${esc(q.n||'')}" aria-label="Note for pitch ${i+1}"><button data-ns="${i}">Save</button><button class="ghost" data-nc>Cancel</button></span>`:q.n?`<span class="pn">${esc(q.n)}</span>`:''}</span><span class="row" style="gap:6px"><button class="tag ${sp===true?'hit':sp===false?'miss':''}" data-hs="${i}" aria-label="Change hit spot for pitch ${i+1}">${sp===true?'Hit spot':sp===false?'Missed':'Spot?'}</button><button data-ne="${i}" aria-label="${q.n?'Edit':'Add'} note for pitch ${i+1}">${q.n?'Edit note':'Note'}</button><button data-del="${i}" aria-label="Delete pitch ${i+1}">×</button></span></li>`}).join('')||'<li class="mute" style="display:block">Pitches show up here as you chart them.</li>';
+ if(document.activeElement!==$('notes')&&$('notes').value!==s.notes)$('notes').value=s.notes;
+}
+
+function renderHistory(){
+ const ps=[...S.pitchers].sort((a,b)=>a.name.localeCompare(b.name));
+ fillSelect($('hp'),[['all','Whole staff']].concat(ps.map(p=>[p.id,pLabel(p)])),S.histP);
+ fillSelect($('ht'),[['all','All pitches']].concat(TYPES.map(t=>[t[0],t[0]+' · '+t[1]])),S.histT);
+ const ss=S.sessions.filter(x=>S.histP==='all'||x.pid===S.histP).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+ const days=[...new Set(S.sessions.map(x=>x.date))].sort().reverse();
+ if(!days.includes(S.histD))S.histD=days[0]||'';
+ fillSelect($('hd'),days.map(d=>[d,fmtDate(d)]),S.histD);
+ $('hgdoc').disabled=!days.length;
+ // heat
+ const all=ss.flatMap(x=>x.pitches).filter(q=>S.histT==='all'||q.t===S.histT);
+ const cnt=Array(25).fill(0);all.forEach(q=>cnt[q.a]++);const mx=Math.max(1,...cnt);
+ const st=stats(all);
+ $('heatSub').textContent=all.length?`${all.length} pitches · ${pf(pct(st.k,st.n))} strikes · ${pf(pct(st.hit,st.tg))} hit spot · ${ss.length} session${ss.length===1?'':'s'}`:'No pitches charted for this filter yet.';
+ $('heat').innerHTML=cnt.map((c,i)=>{const a=c/mx;return `<div class="${a<.45?'lo':''}" style="background:${c?`color-mix(in srgb,var(--clay) ${Math.round(15+85*a)}%,${inZone(i)?'var(--chalk)':'var(--dirt)'})`:inZone(i)?'var(--chalk)':'var(--dirt)'}">${c?`<b>${Math.round(100*c/all.length)}%</b>${c}`:''}</div>`}).join('')+'<div class="sz" style="position:absolute"></div>';
+ // trend
+ $('trend').innerHTML=ss.slice(0,12).map(x=>{const t=stats(x.pitches.filter(q=>S.histT==='all'||q.t===S.histT));const k=pct(t.k,t.n),h=pct(t.hit,t.tg);
+  return `<div class="tr"><span>${fmtDate(x.date)}${S.histP==='all'?`<br><span class="mute">${esc(x.pname)}</span>`:''}</span><div class="bars"><div class="bar"><i style="width:${k||0}%"></i></div><div class="bar sp"><i style="width:${h||0}%"></i></div></div><span>${pf(k)} K<br><span class="mute">${pf(h)} spot</span></span></div>`}).join('')||'<p class="mute">Sessions appear here once charted.</p>';
+ // table
+ $('htab').innerHTML=ss.map(x=>{const t=stats(x.pitches);const v=maxv(t.v);
+  return `<tr><td>${fmtDate(x.date)}</td><td>${esc(x.pname)}</td><td>${t.n} / ${x.plan}</td><td>${pf(pct(t.k,t.n))}</td><td>${pf(pct(t.hit,t.tg))}</td><td>${v?v.toFixed(1):'—'}</td><td><span class="row" style="gap:6px"><button data-open="${esc(x.id)}">Open</button><button class="ghost" data-sdel="${esc(x.id)}">Delete</button></span></td></tr>`}).join('')||'<tr><td colspan="7" class="mute">No sessions yet.</td></tr>';
+}
+
+let editing=null;
+function renderRoster(){
+ const ps=[...S.pitchers].sort((a,b)=>a.name.localeCompare(b.name));
+ $('rlist').innerHTML=ps.map(p=>{const n=S.sessions.filter(x=>x.pid===p.id).length;
+  return `<div class="trow" style="grid-template-columns:minmax(0,1fr) auto;--c:var(--clay)"><div><div class="tname" style="border:0;padding:0">${p.num?'#'+esc(p.num)+' ':''}${esc(p.name)} <span class="mute" style="font-family:Barlow;font-weight:500;font-size:15px">${p.hand}HP${p.role?' · '+esc(p.role):''} · ${n} pen${n===1?'':'s'}</span></div><div class="row" style="gap:4px;margin-top:4px">${p.ars.map(t=>`<span class="chip" style="--c:${TC[t][2]}">${t}</span>`).join('')}</div></div>
+  <div class="row" style="gap:6px"><button data-chart="${esc(p.id)}" class="pri">Chart pen</button><button data-edit="${esc(p.id)}">Edit</button><button class="ghost" data-pdel="${esc(p.id)}">Delete</button></div></div>`}).join('')||'<p class="mute">No pitchers yet. Add your first arm with the form.</p>';
+}
+
+/* ---------- actions ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function editS(fn){const s=curS();if(!s)return;const c=structuredClone(s);fn(c);c.updated=Date.now();S.sessions=S.sessions.map(x=>x.id===c.id?c:x);put('sessions',c.id);render()}
+function remember(){try{localStorage.setItem('bullpen:cur',S.cur||'')}catch(e){}}
+function go(v){if(location.hash!=='#'+v)location.hash=v;else{S.view=v;render()}}
+function openS(id){noteEdit=null;S.cur=id;S.pend=null;S.stage=null;S.type=null;remember();go('log')}
+
+const VDEF={FB:86,SI:85,CT:81,SL:76,SW:74,CB:72,CH:77,SP:78,KC:72,SC:74,KN:65,OT:75};
+function veloBase(s,t){
+ const mine=(s?s.pitches:[]).filter(q=>q.t===t&&q.v).map(q=>q.v);if(mine.length)return Math.round(mine[mine.length-1]);
+ const hist=S.sessions.filter(x=>s&&x.pid===s.pid).flatMap(x=>x.pitches).filter(q=>q.t===t&&q.v).map(q=>q.v);
+ return hist.length?Math.round(avg(hist)):VDEF[t]||80;
+}
+function commit(hit){
+ if(!S.stage)return;const st=S.stage,g=S.targets?S.pend:null;const v=parseFloat($('velo').value);
+ const r3=x=>Math.round(x*1000)/1000;
+ const q={t:S.type,a:cellOf(st.x,st.y),x:r3(st.x),y:r3(st.y),g:g?cellOf(g.x,g.y):null,v:v>30&&v<120?Math.round(v*10)/10:null,h:hit,ts:Date.now()};
+ if(g){q.gx=r3(g.x);q.gy=r3(g.y)}
+ const nt=$('pnote').value.trim().slice(0,200);if(nt)q.n=nt;$('pnote').value='';
+ S.stage=null;S.pend=null;if(!$('vhold').checked)$('velo').value='';
+ const pp=pitcherOf(curS());
+ if(pp&&!pp.ars.includes(q.t)){const np={...pp,ars:[...pp.ars,q.t]};S.pitchers=S.pitchers.map(x=>x.id===np.id?np:x);put('pitchers',np.id);toast(`Added ${TC[q.t][1]} to ${pp.name}'s pitch mix`)}
+ editS(s=>s.pitches.push(q));
+}
+$('zone').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;
+ let pt;if(e.detail===0)pt=ctr(+b.dataset.z);else{const r=$('zone').getBoundingClientRect();pt={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+ pt={x:Math.round(pt.x*1000)/1000,y:Math.round(pt.y*1000)/1000};
+ if(S.targets&&!S.pend&&!S.stage){S.pend=pt;renderLog();return}
+ S.stage=pt;renderLog()});
+$('vchips').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;$('velo').value=b.dataset.v;renderLog()});
+$('velo').addEventListener('input',()=>{clearTimeout(vt);vt=setTimeout(()=>{if(document.activeElement!==$('velo'))return;const sv=parseFloat($('velo').value);document.querySelectorAll('#vchips button').forEach(c=>c.setAttribute('aria-pressed',String(Math.round(sv)===+c.dataset.v)))},50)});
+let vt;
+const NCHIPS=['Yanked','Spiked','Up / flat','Good shape','Late life','Cut it','Arm side run','Lost release','Felt good'];
+$('nchips').innerHTML=NCHIPS.map(t=>`<button type="button" data-n="${t}">${t}</button>`).join('');
+$('nchips').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const f=$('pnote');f.value=(f.value.trim()?f.value.trim()+', ':'')+b.dataset.n;});
+let noteEdit=null;
+$('bhit').onclick=()=>commit(true);$('bmiss').onclick=()=>commit(false);
+$('bcancel').onclick=()=>{S.stage=null;S.pend=null;renderLog()};
+$('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.type=b.dataset.t;renderLog()});
+
+$('bclr').onclick=()=>{S.pend=null;renderLog()};
+$('bundo').onclick=()=>{const s=curS();if(!s||!s.pitches.length)return;editS(x=>x.pitches.pop());toast('Last pitch removed')};
+$('plog').addEventListener('keydown',e=>{if(e.target.id==='nedit'){if(e.key==='Enter'){e.preventDefault();$('plog').querySelector('[data-ns]')?.click()}else if(e.key==='Escape'){noteEdit=null;e.target.blur();renderLog()}}});
+$('plog').addEventListener('click',e=>{
+ const ne=e.target.closest('[data-ne]');if(ne){noteEdit=+ne.dataset.ne;renderLog();const f=$('nedit');if(f){f.focus();f.select()}return}
+ const ns=e.target.closest('[data-ns]');if(ns){const i=+ns.dataset.ns,v=($('nedit')?.value||'').trim().slice(0,200);noteEdit=null;$('nedit')?.blur();editS(x=>{const q=x.pitches[i];if(q){if(v)q.n=v;else delete q.n}});return}
+ if(e.target.closest('[data-nc]')){noteEdit=null;$('nedit')?.blur();renderLog();return}
+ const hs=e.target.closest('[data-hs]');if(hs){const i=+hs.dataset.hs;editS(x=>{const q=x.pitches[i];if(q)q.h=!(spotOf(q)===true)});return}
+ const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;noteEdit=null;editS(x=>x.pitches.splice(i,1));toast('Pitch '+(i+1)+' removed')});
+const bump=d=>{const v=parseFloat($('velo').value);const s=curS();let base=v;
+ if(isNaN(base))base=veloBase(s,S.type);
+ $('velo').value=(Math.round((base+d)*10)/10).toString();renderLog()};
+$('vup').onclick=()=>bump(1);$('vdn').onclick=()=>bump(-1);
+let nt;$('notes').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{const v=$('notes').value;const s=curS();if(s&&s.notes!==v){const c=structuredClone(s);c.notes=v;c.updated=Date.now();S.sessions=S.sessions.map(x=>x.id===c.id?c:x);put('sessions',c.id)}},700)});
+$('bend').onclick=()=>{const s=curS();if(s){const t=stats(s.pitches);toast(`Saved: ${t.n} pitches, ${pf(pct(t.k,t.n))} strikes`)}S.cur=null;S.pend=null;S.stage=null;remember();render()};
+
+$('sform').addEventListener('submit',e=>{e.preventDefault();const p=find('pitchers',$('sp').value);if(!p)return;
+ const s={id:uid(),pid:p.id,pname:(p.num?'#'+p.num+' ':'')+p.name,date:$('sd').value||today(),catcher:$('sc').value.trim(),plan:Math.max(1,Math.min(150,+$('sn').value||30)),goal:$('sg').value.trim(),notes:'',pitches:[],created:Date.now(),updated:Date.now()};
+ S.sessions=[...S.sessions,s];put('sessions',s.id);$('sg').value='';$('sc').value='';$('sd').value='';S.cur=s.id;S.type=null;S.pend=null;remember();render()});
+
+document.addEventListener('click',e=>{
+ const o=e.target.closest('[data-open]');if(o){openS(o.dataset.open);return}
+ const c=e.target.closest('[data-chart]');if(c){$('sp').value=c.dataset.chart;S.cur=null;remember();go('log');return}
+ const d=e.target.closest('[data-sdel],[data-pdel]');if(d){
+  if(!d.dataset.arm){d.dataset.arm=1;d.textContent='Confirm delete';d.classList.add('pri');setTimeout(()=>{if(d.isConnected){delete d.dataset.arm;d.textContent='Delete';d.classList.remove('pri')}},3500);return}
+  if(d.dataset.sdel){if(S.cur===d.dataset.sdel){S.cur=null;remember()}del('sessions',d.dataset.sdel);toast('Session deleted')}
+  else{del('pitchers',d.dataset.pdel);toast('Pitcher removed (their sessions stay in history)')}return}
+ const ed=e.target.closest('[data-edit]');if(ed){const p=find('pitchers',ed.dataset.edit);if(!p)return;editing=p.id;
+  $('rn').value=p.name;$('rnum').value=p.num;$('rh').value=p.hand;$('rrole').value=p.role;document.querySelectorAll('#rars input').forEach(i=>i.checked=p.ars.includes(i.value));
+  $('rtitle').textContent='Edit '+p.name;$('rsave').textContent='Save changes';$('rcancel').hidden=false;$('rn').focus()}
+});
+
+$('rars').innerHTML=TYPES.map(t=>`<label><input type="checkbox" id="ra-${t[0]}" value="${t[0]}"${t[0]==='FB'?' checked':''}> <span class="chip" style="--c:${t[2]}">${t[0]}</span> ${t[1]}</label>`).join('');
+function resetR(){editing=null;$('rform').reset();$('rtitle').textContent='Add a pitcher';$('rsave').textContent='Add pitcher';$('rcancel').hidden=true}
+$('rcancel').onclick=resetR;
+$('rform').addEventListener('submit',e=>{e.preventDefault();const name=$('rn').value.trim();if(!name)return;
+ const ars=[...document.querySelectorAll('#rars input:checked')].map(i=>i.value);if(!ars.length){toast('Pick at least one pitch');return}
+ const prev=editing&&find('pitchers',editing);
+ const p={id:prev?prev.id:uid(),name,num:$('rnum').value.trim().replace(/\D/g,'').slice(0,3),hand:$('rh').value,role:$('rrole').value.trim(),ars,created:prev?prev.created:Date.now()};
+ S.pitchers=prev?S.pitchers.map(x=>x.id===p.id?p:x):[...S.pitchers,p];put('pitchers',p.id);
+ // keep session labels in step with renamed pitchers
+ if(prev&&(prev.name!==p.name||prev.num!==p.num)){const label=(p.num?'#'+p.num+' ':'')+p.name;S.sessions.filter(x=>x.pid===p.id&&x.pname!==label).forEach(x=>{const c={...x,pname:label};S.sessions=S.sessions.map(y=>y.id===c.id?c:y);put('sessions',c.id)})}
+ toast(prev?'Saved '+name:'Added '+name);resetR();render()});
+
+$('hp').onchange=e=>{S.histP=e.target.value;renderHistory()};
+$('ht').onchange=e=>{S.histT=e.target.value;renderHistory()};
+$('hd').onchange=e=>{S.histD=e.target.value};
+
+/* ---------- export ---------- */
+function csv(sessions){
+ const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const head=['date','pitcher','throws','catcher','session','pitch_no','type','velo','target_row','target_col','actual_row','actual_col','location','strike','hit_spot','within_1','x','y','note'];
+ const lines=[head.join(',')];
+ for(const s of sessions){const p=pitcherOf(s);const h=p?p.hand:'';s.pitches.forEach((x,i)=>{const ar=(x.a/5|0)+1,ac=x.a%5+1,gr=x.g==null?'':(x.g/5|0)+1,gc=x.g==null?'':x.g%5+1;
+  const sp=spotOf(x),hit=sp==null?'':sp?1:0,G=gxy(x),A=pxy(x),near=G?(Math.abs(A.x-G.x)<=.2&&Math.abs(A.y-G.y)<=.2?1:0):'';
+  lines.push([s.date,s.pname,h,s.catcher,s.id,i+1,x.t,x.v??'',gr,gc,ar,ac,locName(x.a,h||'R'),isK(x)?1:0,hit,near,x.x??'',x.y??'',x.n||''].map(q).join(','))})}
+ return lines.join('\n');
+}
+async function saveFile(name,text,type='text/csv'){
+ const d=window.claude?await window.claude.use('downloads').catch(()=>null):null;
+ if(d){try{await d.save({filename:name,data:text});return}catch(e){if(e&&e.code==='declined')return}}
+ if(STANDALONE){
+  const file=new File([text],name,{type});
+  // On a tablet the share sheet saves to Files / Drive or sends by email or text
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+name);return}
+ try{await navigator.clipboard.writeText(text);toast('Copied CSV to clipboard — paste into a spreadsheet')}catch(e){toast('Export not available here')}
+}
+$('bcsv').onclick=()=>{const s=curS();if(s)saveFile(`bullpen-${s.date}-${s.pname.replace(/[^\w]+/g,'-')}.csv`,csv([s]))};
+$('hcsv').onclick=()=>{const ss=S.sessions.filter(x=>S.histP==='all'||x.pid===S.histP).sort((a,b)=>a.date.localeCompare(b.date));if(!ss.length){toast('Nothing to export yet');return}saveFile(`bullpen-history-${today()}.csv`,csv(ss))};
+$('bcopy').onclick=async()=>{const s=curS();if(!s)return;const p=pitcherOf(s);const t=stats(s.pitches,p&&p.hand);
+ const lines=[`${s.pname} bullpen — ${fmtDate(s.date)}`,`${t.n} pitches · ${pf(pct(t.k,t.n))} strikes · ${pf(pct(t.hit,t.tg))} hit spot`];
+ for(const [k,b] of Object.entries(t.by)){const av=avg(b.v),mx=maxv(b.v);lines.push(`${k}: ${b.n} · ${pf(pct(b.k,b.n))} K · ${pf(pct(b.hit,b.tg))} spot${av?` · ${av.toFixed(1)} avg / ${mx.toFixed(1)} top`:''}${tendency(b)?' · '+tendency(b):''}`)}
+ if(s.notes)lines.push('Notes: '+s.notes);
+ try{await navigator.clipboard.writeText(lines.join('\n'));toast('Summary copied')}catch(e){toast('Copy not allowed here')}};
+
+/* ---------- Google Doc report (Bullpen Summary format) ---------- */
+const GD='Google Drive',GD_FOLDER='1e6Z1f54ylz623vV4QoV6X5s01wPHmWkF'; // "Bullpen Summaries" folder
+const FBT=['FB','SI'];
+const md=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[2])+'/'+(+m[3]):s};
+const r1=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
+const LONG={FB:'Fastball',SI:'Sinker / 2-seam',CT:'Cutter',SL:'Slider',SW:'Sweeper',CB:'Curveball',CH:'Changeup',SP:'Splitter',KC:'Knuckle curve',SC:'Screwball',KN:'Knuckleball',OT:'Other'};
+function heatTable(ps){
+ const cnt=Array(25).fill(0),hit=Array(25).fill(0);ps.forEach(q=>{cnt[q.a]++;if(q.g===q.a)hit[q.a]++});const mx=Math.max(1,...cnt);
+ let h='<table border="1" cellpadding="6" style="border-collapse:collapse;text-align:center">';
+ for(let r=0;r<5;r++){h+='<tr>';for(let c=0;c<5;c++){const i=r*5+c,z=inZone(i),a=cnt[i]/mx;
+  const bg=cnt[i]?`rgb(${Math.round(255-(255-232)*a)},${Math.round(255-(255-100)*a)},${Math.round(255-(255-27)*a)})`:(z?'#ffffff':'#eadbc8');
+  h+=`<td style="width:44px;height:30px;background-color:${bg};${z?'border:2px solid #000;':''}">${cnt[i]?'<b>'+cnt[i]+'</b>':''}</td>`}h+='</tr>'}
+ return h+'</table>';
+}
+function sessionHTML(s,n,showPlan){
+ const p=pitcherOf(s);const hand=p?p.hand:'R';const t=stats(s.pitches,hand);
+ let h=`<h2>${n?n+'. ':''}${esc(s.pname)}</h2><ul>`;
+ h+=`<li>Total pitches: ${t.n}${s.plan?' (plan '+s.plan+')':''}</li><li>Overall strike %: ${r1(t.k,t.n)} (${t.k} strikes / ${t.n-t.k} balls)</li>`;
+ h+=`<li>Overall hit spot %: ${r1(t.hit,t.tg)} (${t.hit}/${t.tg} pitches)</li>`;
+ const ars=(p&&p.ars||[]).concat(Object.keys(t.by)).filter((x,i,a)=>a.indexOf(x)===i&&t.by[x]);
+ for(const k of ars){const b=t.by[k],av=avg(b.v),mx=maxv(b.v);
+  h+=`<li>${LONG[k]} (${k}): ${r1(b.k,b.n)} strike rate (${b.k}/${b.n}), ${r1(b.hit,b.tg)} hit spot rate (${b.hit}/${b.tg})${mx?`, Max Velo: ${mx.toFixed(1)} mph, Avg Velo: ${av.toFixed(1)} mph`:''}${tendency(b)?' · '+esc(tendency(b)):''}</li>`}
+ h+='</ul>';
+ if(s.catcher||(showPlan&&s.goal))h+=`<p>${s.catcher?'<b>Catcher / coach:</b> '+esc(s.catcher)+'<br>':''}${showPlan&&s.goal?'<b>Plan:</b> '+esc(s.goal):''}</p>`;
+ const tgt=s.pitches.some(q=>q.g!=null);
+ if(t.n){h+=`<p><b>Location chart</b> (catcher's view, ${hand}HP: arm side is ${hand==='R'?'left':'right'}). Bold box = strike zone; darker = more pitches.</p>`+heatTable(s.pitches);
+  h+='<p></p><p><b>Pitch by pitch</b></p>';
+  const W=tgt?[24,40,38,100,110,42,52,104]:[24,40,38,150,42,52,134],hd=['#','Pitch','Velo'].concat(tgt?['Target']:[],['Location','Call','Spot','Note']);
+  const td=(v,k,b)=>`<td style="width:${W[k]}pt;font-size:10pt;padding:2pt 4pt">${b?'<b>'+v+'</b>':v}</td>`;
+  h+='<table border="1" cellpadding="3" style="border-collapse:collapse"><tr>'+hd.map((x,k)=>td(x,k,1)).join('')+'</tr>';
+  s.pitches.forEach((q,i)=>{const o=spotOf(q);const cells=[i+1,q.t,q.v!=null?q.v.toFixed(1):''].concat(tgt?[q.g==null?'':esc(locName(q.g,hand))]:[],[esc(locName(q.a,hand))+(isK(q)&&!inZone(q.a)?' (edge)':''),isK(q)?'Strike':'Ball',o==null?'—':o?'Hit':'Missed',esc(q.n||'')]);
+   h+='<tr>'+cells.map((c,k)=>td(c,k)).join('')+'</tr>'});
+  h+='</table>'}
+ if(s.notes)h+=`<p></p><p><b>Session notes:</b> ${esc(s.notes)}</p>`;
+ return h;
+}
+function teamHTML(list){
+ const all=list.flatMap(s=>s.pitches),t=stats(all);
+ const fb=all.filter(q=>FBT.includes(q.t)),os=all.filter(q=>!FBT.includes(q.t)),f=stats(fb),o=stats(os);
+ return `<h2>Overall Team Summary (${list.length} pitcher${list.length===1?'':'s'} / ${t.n} total pitches)</h2><ul>
+ <li><b>Overall strike percentage: ${r1(t.k,t.n)} (${t.k} strikes / ${t.n-t.k} balls)</b></li>
+ <li><b>Overall hit spot percentage: ${r1(t.hit,t.tg)} (${t.hit} hit spots / ${t.tg} pitches)</b></li>
+ <li><b>Fastball (FB/SI):</b> thrown ${f.n} | strikes ${f.k} (${r1(f.k,f.n)}) | hit spots ${f.hit} (${r1(f.hit,f.tg)})${f.v.length?` | avg ${avg(f.v).toFixed(1)}, max ${maxv(f.v).toFixed(1)} mph`:''}</li>
+ <li><b>Offspeed / breaking:</b> thrown ${o.n} | strikes ${o.k} (${r1(o.k,o.n)}) | hit spots ${o.hit} (${r1(o.hit,o.tg)})</li></ul>`;
+}
+function reportHTML(list,title,logo){
+ const plans=[...new Set(list.map(s=>s.goal).filter(Boolean))];
+ return `<html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif">${logo?`<p><img src="${logo}" width="100" height="120" alt="Bullpen Tracker logo"></p>`:''}<h1 style="color:#2a4088">${esc(title)}</h1>`+
+  (plans.length===1?'<p><b>Sequence / plan:</b><br>'+esc(plans[0])+'</p>':'')+
+  '<h1 style="color:#e8641b">BULLPEN SUMMARY REPORT</h1>'+(list.length>1?teamHTML(list)+'<h2>Pitcher-by-Pitcher Summary</h2>':'')+
+  list.map((s,i)=>sessionHTML(s,list.length>1?i+1:0,plans.length>1)).join('<br>')+
+  `<p style="color:#777">Charted in Bullpen tracker. Hit spot is the coach's call on each pitch. A strike is any pitch that touches the zone.</p></body></html>`;
+}
+function gshow(msg,url){$('gmsg').textContent=msg;const a=$('glink');if(url){a.href=url;a.hidden=false}else a.hidden=true;$('gbox').hidden=false}
+$('gclose').onclick=()=>$('gbox').hidden=true;
+let gbusy=false,logo64=null;
+async function docLogo(){ // the logo travels inside the report as a small PNG
+ if(logo64!==null)return logo64;
+ try{const r=await fetch('logo-doc.png');if(!r.ok)throw 0;const b=await r.blob();
+  logo64=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.result)?f.result:'');f.onerror=no;f.readAsDataURL(b)})}
+ catch(e){logo64=''}
+ return logo64;
+}
+async function sendDoc(list,title,btn){
+ if(gbusy)return;
+ if(!list.some(s=>s.pitches.length)){toast('No pitches to send yet');return}
+ const mcp=window.claude?await window.claude.use('mcp').catch(()=>null):null;
+ if(!mcp){if(STANDALONE){printReport(list,title);return}gshow('Google Docs export works when this app is open in Claude with your Google Drive connected.');return}
+ gbusy=true;const old=btn.textContent;btn.textContent='Creating doc…';btn.disabled=true;
+ const input={title,textContent:reportHTML(list,title,await docLogo()),contentMimeType:'text/html'};
+ try{
+  let res;
+  try{res=await mcp.callTool(GD,'create_file',{...input,parentId:GD_FOLDER})}
+  catch(e){ if(e&&e.code==='tool_error'&&/parent|not ?found|permission|404|403/i.test(e.message||''))res=await mcp.callTool(GD,'create_file',input); else throw e }
+  const f=res.payload||{};const id=String(f.id||'');
+  const url=typeof f.viewUrl==='string'&&f.viewUrl.startsWith('https://')?f.viewUrl:typeof f.webViewLink==='string'&&f.webViewLink.startsWith('https://')?f.webViewLink:/^[\w-]+$/.test(id)?'https://docs.google.com/document/d/'+id+'/edit':'';
+  gshow(`Created "${title}" in Google Drive.`,url);
+ }catch(e){
+  const c=e&&e.code;
+  gshow(c==='needs_reauth'?'Google Drive needs to be reconnected: claude.ai → Settings → Connectors.':
+   c==='server_not_connected'||c==='selection_required'?"Google Drive isn't connected for your account. Add it in claude.ai → Settings → Connectors, then try again.":
+   c==='not_in_manifest'||c==='approval_required'?'Creating the doc needs your OK for Google Drive. Press the button again and choose Allow.':
+   c==='blocked_by_policy'?'Creating Google Docs is not available for your account here.':
+   c==='tool_error'?'Google Drive refused the doc: '+String(e.message||'').slice(0,200):
+   c==='server_unavailable'||c==='upstream_error'?"Google Drive didn't answer. The doc may still have been created — check your Bullpen Summaries folder before trying again.":
+   'Could not create the doc ('+(c||'error')+').');
+ }finally{gbusy=false;btn.textContent=old;btn.disabled=false}
+}
+async function printReport(list,title){
+ const html=reportHTML(list,title,await docLogo());const m=/<body[^>]*>([\s\S]*)<\/body>/.exec(html);
+ const pa=$('printarea');pa.innerHTML=`<div style="font-family:Arial,sans-serif">${m?m[1]:html}</div>`;
+ const old=document.title;document.title=title.replace(/[\/:*?"<>|]+/g,'-');
+ const done=()=>{document.title=old;pa.innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+ setTimeout(()=>{window.print();if(!/iPad|iPhone|Macintosh/.test(navigator.userAgent))setTimeout(done,500)},50);
+}
+if(STANDALONE){$('heroshare').textContent=', and everything is saved on this tablet, even with no signal';$('bgdoc').textContent='Print / save PDF';$('hgdoc').textContent='Day summary · print / PDF'}
+/* ---------- backup files: move data between tablets ---------- */
+$('bksave').onclick=()=>{const data={app:'bullpen-tracker',v:1,saved:new Date().toISOString(),
+  pitchers:S.pitchers,sessions:S.sessions};
+ saveFile(`bullpen-backup-${today()}.json`,JSON.stringify(data),'application/json')};
+$('bkload').onclick=()=>$('bkfile').click();
+$('bkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text())}catch(x){toast("That file isn't a bullpen backup");return}
+ if(!d||d.app!=='bullpen-tracker'||!Array.isArray(d.pitchers)||!Array.isArray(d.sessions)){toast("That file isn't a bullpen backup");return}
+ const map={},chP=[],chS=[];
+ for(const raw of d.pitchers){if(!raw||!raw.id)continue;const o=clean('pitchers',raw.id,raw);
+  const same=S.pitchers.find(x=>x.id===o.id)||S.pitchers.find(x=>x.name.trim().toLowerCase()===o.name.trim().toLowerCase());
+  if(same){map[o.id]=same.id;const add=o.ars.filter(t=>!same.ars.includes(t));
+   if(add.length){S.pitchers=S.pitchers.map(x=>x.id===same.id?{...x,ars:x.ars.concat(add)}:x);chP.push(same.id)}}
+  else{S.pitchers=S.pitchers.concat(o);chP.push(o.id)}}
+ for(const raw of d.sessions){if(!raw||!raw.id)continue;const o=clean('sessions',raw.id,raw);if(map[o.pid])o.pid=map[o.pid];
+  const cur=S.sessions.find(x=>x.id===o.id);
+  if(!cur||(o.updated||0)>(cur.updated||0)){S.sessions=S.sessions.filter(x=>x.id!==o.id).concat(o);chS.push(o.id)}}
+ for(const id of new Set(chP))put('pitchers',id);for(const id of chS)put('sessions',id);
+ render();$('bkmsg').textContent=`Loaded ${f.name}: ${chS.length} bullpen${chS.length===1?'':'s'} and ${new Set(chP).size} pitcher change${new Set(chP).size===1?'':'s'} added.`;toast('Backup loaded')};
+$('bgdoc').onclick=e=>{const s=curS();if(s)sendDoc([s],`Bullpen Summary for ${md(s.date)} — ${s.pname}`,e.currentTarget)};
+$('hgdoc').onclick=e=>{const d=$('hd').value;const list=S.sessions.filter(x=>x.date===d&&x.pitches.length).sort((a,b)=>a.created-b.created);sendDoc(list,`Bullpen Summary for ${md(d)}`,e.currentTarget)};
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{
+ if(S.view!=='log'||!curS()||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+ const p=pitcherOf(curS());const ars=p?p.ars:[];
+ if(/^[1-8]$/.test(e.key)&&ars[+e.key-1]){S.type=ars[+e.key-1];renderLog();e.preventDefault()}
+ else if(e.key==='Escape'){S.pend=null;S.stage=null;renderLog()}
+ else if((e.key==='h'||e.key==='Enter')&&S.stage){commit(true);e.preventDefault()}
+ else if(e.key==='m'&&S.stage){commit(false);e.preventDefault()}
+ else if(e.key==='u'||e.key==='Backspace'){$('bundo').click();e.preventDefault()}
+});
+
+/* ---------- routing + boot ---------- */
+function route(){const h=location.hash.slice(1);S.view=['log','history','roster'].includes(h)?h:'log';render()}
+addEventListener('hashchange',route);
+function start(d){
+ d=d||{};
+ try{S.cur=localStorage.getItem('bullpen:cur')||null}catch(e){}
+ if(d.cur!==undefined)S.cur=d.cur;if(d.type)S.type=d.type;if(d.pend&&typeof d.pend==='object')S.pend=d.pend;if(d.stage&&typeof d.stage==='object')S.stage=d.stage;if(typeof d.pnote==='string')$('pnote').value=d.pnote;
+ if(d.histP)S.histP=d.histP;if(d.histT)S.histT=d.histT;
+ route();
+ if(!window.claude){startLocal();return}
+ window.claude.use('db').then(x=>{if(local)return;if(x){db=x;startDb()}else startLocal()},()=>{if(!local)startLocal()});
+}
+if(STANDALONE&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+ navigator.serviceWorker.register('sw.js').catch(e=>console.warn('offline cache',e));navigator.storage?.persist?.().catch(()=>{})}
+window.claude?.hot?.snapshot?.(()=>({cur:S.cur,type:S.type,pend:S.pend,stage:S.stage,pnote:$('pnote').value,targets:S.targets,histP:S.histP,histT:S.histT}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

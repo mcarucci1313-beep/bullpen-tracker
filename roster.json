@@ -1,0 +1,20 @@
+[
+{"id":"edge","name":"Bynton Edge","hand":"R","ars":["FB","SL","CB","CH"],"created":1797514600001},
+{"id":"stewart","name":"Aiden Stewart","hand":"R","ars":["FB","SL","CB","CH"],"created":1797514600002},
+{"id":"steele","name":"Mason Steele","hand":"R","ars":["FB","SL","CH"],"created":1797514600003},
+{"id":"garre","name":"Brayan Garre","hand":"R","ars":["FB","SI","CT","CH"],"created":1797514600004},
+{"id":"lafontaine","name":"Adam Lafontaine","hand":"R","ars":["FB","CB"],"created":1797514600005},
+{"id":"krutchik","name":"Josh Krutchik","hand":"R","ars":["FB","CH","CB"],"created":1797514600006},
+{"id":"warren","name":"Demetrous Warren","hand":"R","ars":["FB","SL"],"created":1797514600007},
+{"id":"snead","name":"Tyriq Snead","hand":"R","ars":["FB","SL"],"created":1797514600008},
+{"id":"payne","name":"Jordan Payne","hand":"R","ars":["FB","SL"],"created":1797514600009},
+{"id":"austin","name":"Jackson Austin","hand":"R","ars":["FB","CH"],"created":1797514600010},
+{"id":"taylor","name":"Trevion Taylor","hand":"R","ars":["FB","SL"],"created":1797514600011},
+{"id":"smith","name":"Jayden Smith","hand":"R","ars":["FB","CB"],"created":1797514600012},
+{"id":"edwards","name":"DJ Edwards","hand":"R","ars":["FB","CH","SP","SL"],"created":1797514600013},
+{"id":"bthomas","name":"Brayden Thomas","hand":"R","ars":["FB","SL","CH","CB","CT"],"created":1797514600014},
+{"id":"jjackson","name":"Jordan Jackson","hand":"R","ars":["FB","SI","SL","SP"],"created":1797514600015},
+{"id":"sjackson","name":"Sean Jackson","hand":"R","ars":["FB","SL","CH","CB"],"created":1797514600016},
+{"id":"lester","name":"Noah Lester","hand":"R","ars":["FB","SL","CH","CB"],"created":1797514600017},
+{"id":"butler","name":"Yannick Butler","hand":"R","ars":["FB","CH","CB"],"created":1797514600018}
+]
