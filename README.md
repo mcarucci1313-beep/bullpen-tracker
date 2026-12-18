@@ -26,6 +26,19 @@ It works with no internet once it's installed on a tablet.
 
 After that, the icon opens the app with no signal. Charting, history and reports all work offline.
 
+## Pitch sequences
+
+- On the Chart screen, build today's plan by tapping:
+  1. how many
+  2. the pitch
+  3. the spot
+  4. a situation (optional)
+
+  Then tap **Add step**, and set how many times through.
+- Name it and tap **★ Save sequence** to keep it.
+- **Saved & recent sequences** lists your saved ones and every sequence from past bullpens. Tap **Use** to load one.
+- During the pen, the top bar shows the current step, and the app picks that pitch type for you.
+
 ## Where the data lives
 
 - Every pitch is saved on the tablet it was charted on.

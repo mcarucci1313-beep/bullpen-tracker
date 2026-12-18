@@ -180,6 +180,35 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
 .note{font-size:14px;color:var(--mute);margin-top:8px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.seqb{display:grid;gap:12px}
+.sublbl{display:block;font-size:14px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.seqbox{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:12px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks button{min-height:42px;padding:0 12px}
+.picks button[aria-pressed=true]{background:var(--grass);border-color:var(--grass);color:#fff}
+.picks button.pt{border-left:5px solid var(--c);font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:700}
+.picks button.pt span{font-family:Barlow,sans-serif;font-size:13px;font-weight:500;color:var(--mute)}
+.picks button.pt[aria-pressed=true]{background:var(--c);border-color:var(--c)}
+.picks button.pt[aria-pressed=true] span{color:#fff}
+.stepper{display:inline-flex;align-items:center;gap:8px}
+.stepper button{width:48px;padding:0;font-size:22px}
+.stepper output{min-width:2.2ch;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:28px;font-weight:700;color:var(--ink)}
+.steps{display:grid;gap:6px}
+.st{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;color:var(--ink)}
+.st .num{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;min-width:2.4ch}
+.st .txt{flex:1;min-width:0}
+.st button{min-height:40px;width:44px;padding:0}
+.lib{display:grid;gap:6px}
+.lib .it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;color:var(--ink)}
+.lib .it .txt{flex:1;min-width:200px}
+.lib .it b{display:block}
+.lib h3{margin:6px 0 2px;font-size:16px}
+#planstrip{margin-bottom:16px;display:grid;gap:10px}
+#planstrip .now{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1.1}
+#planstrip .pills{display:flex;flex-wrap:wrap;gap:6px}
+#planstrip .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:5px 10px;font-size:15px;color:var(--ink)}
+#planstrip .pill.done{opacity:.5;text-decoration:line-through}
+#planstrip .pill.cur{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
 #printarea{display:none}
 #printarea *{font-family:Arial,sans-serif;letter-spacing:normal}#printarea table{width:auto;border-collapse:collapse;margin:0}#printarea td,#printarea th{border:1px solid #000;padding:2pt 4pt}#printarea h1{font-size:20pt;margin:6pt 0}#printarea h2{font-size:15pt;margin:10pt 0 4pt}#printarea ul{padding-left:20pt}
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important;color:#000;background:#fff}#printarea table{font-size:10pt}#printarea h2{break-after:avoid}#printarea table{break-inside:auto}#printarea tr{break-inside:avoid}}
@@ -214,7 +243,21 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
     <label>Date<input id="sd" type="date"></label>
     <label>Planned pitches<input id="sn" type="number" inputmode="numeric" min="1" max="150" value="30"></label>
     <label class="full">Catcher / coach<input id="sc" placeholder="Optional"></label>
-    <label class="full">Plan for today<textarea id="sg" placeholder="e.g. 3 sets of 10, FB away to both sides, SL back-foot to LHH"></textarea></label>
+    <div class="full seqb">
+     <div class="row" style="justify-content:space-between"><span class="sublbl" style="font-size:16px;color:var(--ink);margin:0">Pitch sequence <span class="mute" style="font-weight:500">(optional)</span></span><button type="button" id="seqopen" class="ghost" aria-expanded="false">Saved &amp; recent sequences</button></div>
+     <div id="seqpanel" class="seqbox" hidden></div>
+     <div id="steps" class="steps"></div>
+     <div class="seqbox" aria-label="Add a step">
+      <div class="row"><span class="sublbl" style="margin:0">How many</span><span class="stepper"><button type="button" id="qdn" aria-label="Fewer pitches">−</button><output id="qn">3</output><button type="button" id="qup" aria-label="More pitches">+</button></span></div>
+      <div><span class="sublbl">Pitch</span><div class="picks" id="qt" role="group" aria-label="Pitch"></div></div>
+      <div><span class="sublbl">Spot</span><div class="picks" id="ql" role="group" aria-label="Spot"></div></div>
+      <div><span class="sublbl">Situation <span style="font-weight:500">(optional)</span></span><div class="picks" id="qs" role="group" aria-label="Situation"></div></div>
+      <button type="button" class="pri" id="qadd">Add step</button>
+     </div>
+     <div class="row"><span class="sublbl" style="margin:0">Sets</span><span class="stepper"><button type="button" id="setsdn" aria-label="Fewer sets">−</button><output id="setn">1</output><button type="button" id="setsup" aria-label="More sets">+</button></span><span class="small mute" id="seqtot"></span></div>
+     <div class="row" id="seqsaverow" hidden><input id="seqname" placeholder="Name it to save (e.g. FB command day)" maxlength="60" style="flex:1;min-width:200px"><button type="button" id="seqsave">★ Save sequence</button><button type="button" id="seqclear" class="ghost">Clear</button></div>
+     <label>Other notes for today (optional)<textarea id="sg" placeholder="e.g. work on staying closed, 2 min between sets"></textarea></label>
+    </div>
     <button class="pri full" id="sgo" type="submit">Start charting</button>
    </form>
   </div>
@@ -231,6 +274,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
     <button id="bend">End session</button>
    </div>
   </div>
+  <div id="planstrip" class="card" hidden aria-live="polite"></div>
   <div class="log">
    <div class="zonecard">
     <div id="prompt"></div>
@@ -327,6 +371,17 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 const TYPES=[['FB','4-seam','#d7263d'],['SI','Sinker','#f46036'],['CT','Cutter','#8c5e3c'],['SL','Slider','#1b98e0'],['SW','Sweeper','#0f7c8c'],['CB','Curveball','#5b3fd6'],['CH','Changeup','#2a9d5c'],['SP','Splitter','#b8860b'],['KC','Knuckle curve','#7a3fb0'],['SC','Screwball','#c2185b'],['KN','Knuckleball','#607080'],['OT','Other','#444']];
 const TC=Object.fromEntries(TYPES.map(t=>[t[0],t]));
 const $=s=>document.getElementById(s);
+const LOCS=[['glove','Glove side'],['arm','Arm side'],['down','Down'],['up','Up'],['mid','Middle'],['bf','Back foot'],['chase','Chase / bury'],['any','Anywhere']];
+const SITS=[['lhh','vs LHH'],['rhh','vs RHH'],['str','from the stretch'],['ahead','when ahead'],['behind','when behind'],['full','in a 3-2 count']];
+const LN=Object.fromEntries(LOCS),SN=Object.fromEntries(SITS);
+const cleanStep=d=>d&&TC[d.t]?{n:Math.max(1,Math.min(30,Math.round(+d.n)||1)),t:d.t,loc:LN[d.loc]?d.loc:'any',sit:SN[d.sit]?d.sit:''}:null;
+const cleanSteps=a=>Array.isArray(a)?a.map(cleanStep).filter(Boolean).slice(0,30):[];
+const cleanSets=v=>Math.max(1,Math.min(10,Math.round(+v)||1));
+const stepTxt=x=>`${x.n} ${x.t}${x.loc!=='any'?' '+LN[x.loc].toLowerCase():''}${x.sit?' '+SN[x.sit]:''}`;
+const seqTxt=(st,sets)=>st.length?st.map(stepTxt).join(', ')+(sets>1?` (× ${sets} sets)`:''):'';
+const seqKey=(st,sets)=>JSON.stringify([st.map(x=>[x.n,x.t,x.loc,x.sit]),sets]);
+const seqN=(st,sets)=>st.reduce((a,x)=>a+x.n,0)*sets;
+const cleanQ=(id,d)=>({id,name:String(d.name||'Sequence').slice(0,60),steps:cleanSteps(d.steps),sets:cleanSets(d.sets),created:+d.created||0,used:+d.used||0});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -344,14 +399,14 @@ const gxy=q=>q.gx!=null?{x:q.gx,y:q.gy}:q.g!=null?ctr(q.g):null;
 const isK=q=>{if(q.x==null)return inZone(q.a);return q.x>=.2-BR&&q.x<=.8+BR&&q.y>=.2-BR&&q.y<=.8+BR};
 const spotOf=q=>q.h!=null?q.h:q.g!=null?q.g===q.a:null;
 
-const S={pitchers:[],sessions:[],view:'log',cur:null,type:null,pend:null,stage:null,targets:false,histP:'all',histT:'all',ready:false};
+const S={pitchers:[],sessions:[],seqs:[],view:'log',cur:null,type:null,pend:null,stage:null,targets:false,histP:'all',histT:'all',ready:false};
 let db=null,local=false;
 const loaded={};
 
 /* ---------- data cleaning (shared data is untrusted) ---------- */
 const cleanP=(id,d)=>({id,name:String(d.name||'Unnamed').slice(0,60),num:String(d.num||'').slice(0,3),hand:d.hand==='L'?'L':'R',role:String(d.role||'').slice(0,40),ars:Array.isArray(d.ars)?d.ars.filter(t=>TC[t]):['FB'],created:+d.created||0});
 const okIdx=v=>Number.isInteger(v)&&v>=0&&v<25;
-const cleanS=(id,d)=>({id,pid:String(d.pid||''),pname:String(d.pname||'').slice(0,60),date:String(d.date||''),catcher:String(d.catcher||'').slice(0,60),plan:Math.max(1,Math.min(150,+d.plan||30)),goal:String(d.goal||'').slice(0,500),notes:String(d.notes||'').slice(0,2000),created:+d.created||0,updated:+d.updated||0,
+const cleanS=(id,d)=>({id,seq:cleanSteps(d.seq),sets:cleanSets(d.sets),pid:String(d.pid||''),pname:String(d.pname||'').slice(0,60),date:String(d.date||''),catcher:String(d.catcher||'').slice(0,60),plan:Math.max(1,Math.min(150,+d.plan||30)),goal:String(d.goal||'').slice(0,500),notes:String(d.notes||'').slice(0,2000),created:+d.created||0,updated:+d.updated||0,
  pitches:(Array.isArray(d.pitches)?d.pitches:[]).filter(p=>p&&TC[p.t]&&okIdx(p.a)).map(p=>{const u=v=>typeof v==='number'&&v>=0&&v<=1;const o={t:p.t,a:p.a,g:okIdx(p.g)?p.g:null,v:typeof p.v==='number'&&p.v>30&&p.v<120?p.v:null,ts:+p.ts||0};if(u(p.x)&&u(p.y)){o.x=p.x;o.y=p.y}if(u(p.gx)&&u(p.gy)&&o.g!=null){o.gx=p.gx;o.gy=p.gy}if(typeof p.h==='boolean')o.h=p.h;if(typeof p.n==='string'&&p.n.trim())o.n=p.n.slice(0,200);return o})});
 
 /* ---------- storage: team db with an offline outbox, else this device ---------- */
@@ -404,7 +459,8 @@ setInterval(()=>{if(nOut()){syncErr='';flushAll()}},15000);
 addEventListener('online',()=>{netDown=false;syncErr='';status();flushAll()});
 addEventListener('offline',()=>{netDown=true;status()});
 function saveLocal(col){try{localStorage.setItem('bullpen:'+col,JSON.stringify(S[col]))}catch(e){}}
-function clean(col,id,d){return col==='pitchers'?cleanP(String(id),d):cleanS(String(id),d)}
+const COLS=['pitchers','sessions','seqs'];
+function clean(col,id,d){return col==='pitchers'?cleanP(String(id),d):col==='seqs'?cleanQ(String(id),d):cleanS(String(id),d)}
 function withOutbox(col,arr){
  const m=new Map(arr.map(d=>[d.id,d]));
  for(const k in outbox){const e=outbox[k];if(!e||e.col!==col)continue;
@@ -412,7 +468,7 @@ function withOutbox(col,arr){
  return [...m.values()];
 }
 function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{
- for(const col of ['pitchers','sessions']){
+ for(const col of COLS){
   const strip=a=>a.map(({id,...d})=>({id,...d}));
   try{localStorage.setItem(CACHE+col,JSON.stringify(strip(S[col])))}
   catch(e){if(col==='sessions'){const cut=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
@@ -425,7 +481,7 @@ async function seedRoster(){ // first run on a new tablet: load the staff list t
 }
 function startLocal(){
  local=true;db=null;
- for(const col of ['pitchers','sessions']){let a=[];try{a=JSON.parse(localStorage.getItem('bullpen:'+col)||'[]')}catch(e){}
+ for(const col of COLS){let a=[];try{a=JSON.parse(localStorage.getItem('bullpen:'+col)||'[]')}catch(e){}
   S[col]=(Array.isArray(a)?a:[]).map(d=>clean(col,d.id,d));}
  status();S.ready=true;render();
  if(STANDALONE)seedRoster();
@@ -433,11 +489,11 @@ function startLocal(){
 function startDb(){
  // Show the last copy saved on this tablet (plus unsynced changes) right away, so charting works with no signal.
  let had=false;
- for(const col of ['pitchers','sessions']){let a=[];try{a=JSON.parse(localStorage.getItem(CACHE+col)||'[]')}catch(e){}
+ for(const col of COLS){let a=[];try{a=JSON.parse(localStorage.getItem(CACHE+col)||'[]')}catch(e){}
   if(!Array.isArray(a))a=[];if(a.length)had=true;S[col]=withOutbox(col,a.map(d=>clean(col,d.id,d)));}
  if(had||nOut()){S.ready=true;status();render()}
  const timer=setTimeout(()=>{if(!S.ready){$('loadmsg').textContent="Team storage can't be reached yet. Keep waiting, or chart on this device only.";$('offline').hidden=false}},10000);
- for(const col of ['pitchers','sessions']){
+ for(const col of COLS){
   db.collection(col).onSnapshot(s=>{
    S[col]=withOutbox(col,s.docs.map(d=>clean(col,d.id,d.data())));
    if(!s.metadata.fromCache){loaded[col]=1;saveCache()}
@@ -499,6 +555,7 @@ function renderLog(){
   const ps=[...S.pitchers].sort((a,b)=>a.name.localeCompare(b.name));
   fillSelect($('sp'),ps.map(p=>[p.id,pLabel(p)]),$('sp').value);
   if(!$('sd').value)$('sd').value=today();
+  renderSeq();
   const td=S.sessions.filter(x=>x.date===today()).sort((a,b)=>b.updated-a.updated);
   $('todayList').innerHTML=td.length?`<h3 style="margin:18px 0 8px">Today's pens</h3>`+td.map(x=>{const st=stats(x.pitches);return `<button class="ghost" data-open="${esc(x.id)}" style="color:#fff;border-color:rgba(255,255,255,.3);margin:0 6px 6px 0">${esc(x.pname)} · ${st.n} pitches · ${pf(pct(st.k,st.n))} K</button>`}).join(''):'';
   return;
@@ -506,7 +563,7 @@ function renderLog(){
  const p=pitcherOf(s)||{hand:'R',ars:TYPES.map(t=>t[0]),name:s.pname,num:''};
  const st=stats(s.pitches,p.hand);
  $('who').textContent=(p.num?'#'+p.num+' ':'')+(p.name||s.pname);
- $('whosub').textContent=[p.hand+'HP',fmtDate(s.date),s.catcher&&'Catching: '+s.catcher,s.goal].filter(Boolean).join(' · ');
+ $('whosub').textContent=[p.hand+'HP',fmtDate(s.date),s.catcher&&'Catching: '+s.catcher,s.seq.length?'':s.goal].filter(Boolean).join(' · ');
  $('progtxt').textContent=`${st.n} of ${s.plan} pitches`;
  $('progbar').style.width=Math.min(100,100*st.n/s.plan)+'%';
  $('progbar').style.background=st.n>s.plan?'#d7263d':'';
@@ -514,7 +571,8 @@ function renderLog(){
  $('sideL').textContent=p.hand==='R'?'Arm side':'Glove side';$('sideR').textContent=p.hand==='R'?'Glove side':'Arm side';
  // types
  const ars=(p.ars&&p.ars.length?p.ars:['FB']);
- if(!S.type||!TC[S.type])S.type=ars[0];
+ if(!S.type||!TC[S.type]){const P=seqPos(s);S.type=P&&!P.done?s.seq[P.i].t:ars[0]}
+ renderStrip(s);
  const more=TYPES.map(t=>t[0]).filter(t=>!ars.includes(t));
  $('types').innerHTML=ars.map((t,i)=>`<button data-t="${t}" style="--c:${TC[t][2]}" aria-pressed="${S.type===t}"><b>${t}<span style="font-family:Barlow;font-weight:500"> · ${st.by[t]?st.by[t].n:0}</span></b><span>${i+1} · ${TC[t][1]}</span></button>`).join('')+
   `<div class="more"><span class="small mute">New pitch? Tap it — it's added to his mix when you log it.</span><div>${more.map(t=>`<button data-t="${t}" style="--c:${TC[t][2]}" aria-pressed="${S.type===t}">${t} <span>${TC[t][1]}</span></button>`).join('')}</div></div>`;
@@ -608,6 +666,7 @@ function commit(hit){
  const pp=pitcherOf(curS());
  if(pp&&!pp.ars.includes(q.t)){const np={...pp,ars:[...pp.ars,q.t]};S.pitchers=S.pitchers.map(x=>x.id===np.id?np:x);put('pitchers',np.id);toast(`Added ${TC[q.t][1]} to ${pp.name}'s pitch mix`)}
  editS(s=>s.pitches.push(q));
+ const s2=curS(),P=seqPos(s2);if(P&&!P.done&&s2.seq[P.i].t!==S.type){S.type=s2.seq[P.i].t;renderLog()}
 }
 $('zone').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;
  let pt;if(e.detail===0)pt=ctr(+b.dataset.z);else{const r=$('zone').getBoundingClientRect();pt={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
@@ -641,9 +700,89 @@ $('vup').onclick=()=>bump(1);$('vdn').onclick=()=>bump(-1);
 let nt;$('notes').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{const v=$('notes').value;const s=curS();if(s&&s.notes!==v){const c=structuredClone(s);c.notes=v;c.updated=Date.now();S.sessions=S.sessions.map(x=>x.id===c.id?c:x);put('sessions',c.id)}},700)});
 $('bend').onclick=()=>{const s=curS();if(s){const t=stats(s.pitches);toast(`Saved: ${t.n} pitches, ${pf(pct(t.k,t.n))} strikes`)}S.cur=null;S.pend=null;S.stage=null;remember();render()};
 
+/* ---------- pitch sequences: build by tapping, reuse saved and recent ---------- */
+const B={steps:[],sets:1,n:3,t:null,loc:'glove',sit:'',more:false};
+function seqPos(s){
+ if(!s||!s.seq||!s.seq.length)return null;const T=s.seq.reduce((a,x)=>a+x.n,0),total=T*s.sets,k=s.pitches.length;
+ if(k>=total)return {done:true,total,k};let r=k%T,i=0;while(r>=s.seq[i].n){r-=s.seq[i].n;i++}
+ return {set:Math.floor(k/T),i,r,total,k};
+}
+function renderStrip(s){
+ const el=$('planstrip'),P=seqPos(s);el.hidden=!P;if(!P)return;
+ const txt=seqTxt(s.seq,s.sets),extra=s.goal.startsWith(txt)?s.goal.slice(txt.length).replace(/^ — /,''):'';
+ const cur=P.done?null:s.seq[P.i];
+ const head=P.done?`Sequence done ✓ <span class="small mute" style="font-family:Barlow;font-weight:500">· ${P.total} planned, extra pitches still chart</span>`:
+  `Next: ${cur.t} ${LN[cur.loc]!=='Anywhere'?'· '+esc(LN[cur.loc]):''}${cur.sit?' · '+esc(SN[cur.sit]):''} <span class="small mute" style="font-family:Barlow;font-weight:500">· pitch ${P.r+1} of ${cur.n}${s.sets>1?` · set ${P.set+1} of ${s.sets}`:''}</span>`;
+ el.innerHTML=`<div class="now">${head}</div><div class="pills">${s.seq.map((x,i)=>`<span class="pill ${P.done||i<P.i?'done':i===P.i?'cur':''}" style="--c:${TC[x.t][2]}">${esc(stepTxt(x))}</span>`).join('')}</div>${extra?`<div class="small mute">${esc(extra)}</div>`:''}`;
+}
+function recentSeqs(){
+ const seen=new Map();
+ for(const x of [...S.sessions].sort((a,b)=>b.created-a.created)){
+  const key=x.seq.length?seqKey(x.seq,x.sets):x.goal?'g:'+x.goal:'';if(!key)continue;
+  const r=seen.get(key);if(r){r.uses++;continue}
+  seen.set(key,{key,steps:x.seq,sets:x.sets,goal:x.goal,who:x.pname,date:x.date,uses:1});
+ }
+ return [...seen.values()].slice(0,15);
+}
+function renderSeq(){
+ const p=find('pitchers',$('sp').value);const ars=p&&p.ars.length?p.ars:['FB'];
+ if(!B.t||!TC[B.t])B.t=ars[0];
+ const others=TYPES.map(t=>t[0]).filter(t=>!ars.includes(t));
+ const show=[...ars,...(B.more||others.includes(B.t)?others:[])];
+ $('qn').textContent=B.n;$('setn').textContent=B.sets;
+ $('qt').innerHTML=show.map(t=>`<button type="button" class="pt" data-qt="${t}" style="--c:${TC[t][2]}" aria-pressed="${B.t===t}">${t} <span>${TC[t][1]}</span></button>`).join('')+
+  (others.length?`<button type="button" data-qmore aria-expanded="${!!B.more}">${B.more?'Fewer':'More pitches…'}</button>`:'');
+ $('ql').innerHTML=LOCS.map(([k,l])=>`<button type="button" data-ql="${k}" aria-pressed="${B.loc===k}">${l}</button>`).join('');
+ $('qs').innerHTML=SITS.map(([k,l])=>`<button type="button" data-qs="${k}" aria-pressed="${B.sit===k}">${l}</button>`).join('');
+ $('steps').innerHTML=B.steps.map((x,i)=>`<div class="st"><span class="chip" style="--c:${TC[x.t][2]}">${x.t}</span><span class="txt">${esc(stepTxt(x))}</span>${i?`<button type="button" data-sup="${i}" aria-label="Move step ${i+1} up">↑</button>`:''}<button type="button" data-sx="${i}" aria-label="Remove step ${i+1}">×</button></div>`).join('');
+ const n=seqN(B.steps,B.sets);
+ $('seqtot').textContent=B.steps.length?`${n} pitches total`:'Add steps, then set how many times through.';
+ $('seqsaverow').hidden=!B.steps.length;
+ if(!$('seqpanel').hidden)renderLib();
+}
+function renderLib(){
+ const saved=[...S.seqs].filter(x=>x.steps.length).sort((a,b)=>(b.used||b.created)-(a.used||a.created));
+ const keys=new Set(saved.map(x=>seqKey(x.steps,x.sets)));
+ const rec=recentSeqs();
+ const item=(title,sub,btns)=>`<div class="it"><div class="txt"><b>${title}</b><span class="small mute">${sub}</span></div>${btns}</div>`;
+ $('seqpanel').innerHTML=`<div class="lib"><h3>Saved</h3>${saved.length?saved.map(x=>item(esc(x.name),esc(seqTxt(x.steps,x.sets))+` · ${seqN(x.steps,x.sets)} pitches`,
+   `<button type="button" class="pri" data-use="${esc(x.id)}">Use</button><button type="button" class="ghost" data-qdel="${esc(x.id)}" aria-label="Delete ${esc(x.name)}">Delete</button>`)).join(''):'<p class="small mute" style="margin:0">Nothing saved yet. Build a sequence below, name it and tap ★ Save, or star one from Recent.</p>'}
+  <h3>Recent</h3>${rec.length?rec.map((x,i)=>item(x.steps.length?esc(seqTxt(x.steps,x.sets)):esc(x.goal),`${esc(x.who)} · ${md(x.date)}${x.uses>1?` · used ${x.uses}×`:''}${x.steps.length?'':' · notes only'}`,
+   `<button type="button" class="pri" data-rec="${i}">Use</button>${x.steps.length&&!keys.has(x.key)?`<button type="button" class="ghost" data-rstar="${i}">★ Save</button>`:''}`)).join(''):'<p class="small mute" style="margin:0">Sequences from your past bullpens show up here.</p>'}</div>`;
+}
+function loadSeq(steps,sets,msg){B.steps=steps.map(x=>({...x}));B.sets=sets||1;renderSeq();syncPlanned();toast(msg)}
+$('sform').addEventListener('click',e=>{
+ const g=(k)=>e.target.closest('['+k+']');let b;
+ if(b=g('data-qt')){B.t=b.dataset.qt;renderSeq()}
+ else if(g('data-qmore')){B.more=!B.more;renderSeq()}
+ else if(b=g('data-ql')){B.loc=b.dataset.ql;renderSeq()}
+ else if(b=g('data-qs')){B.sit=B.sit===b.dataset.qs?'':b.dataset.qs;renderSeq()}
+ else if(b=g('data-sx')){B.steps.splice(+b.dataset.sx,1);renderSeq();syncPlanned()}
+ else if(b=g('data-sup')){const i=+b.dataset.sup;[B.steps[i-1],B.steps[i]]=[B.steps[i],B.steps[i-1]];renderSeq()}
+ else if(b=g('data-use')){const q=find('seqs',b.dataset.use);if(!q)return;loadSeq(q.steps,q.sets,'Loaded '+q.name);$('seqpanel').hidden=true;$('seqopen').setAttribute('aria-expanded','false');
+  S.seqs=S.seqs.map(x=>x.id===q.id?{...x,used:Date.now()}:x);put('seqs',q.id)}
+ else if(b=g('data-qdel')){const q=find('seqs',b.dataset.qdel);if(q&&confirm(`Delete the saved sequence "${q.name}"?`)){del('seqs',q.id);renderLib()}}
+ else if(b=g('data-rec')){const r=recentSeqs()[+b.dataset.rec];if(!r)return;
+  if(r.steps.length)loadSeq(r.steps,r.sets,'Sequence loaded');else{$('sg').value=r.goal;toast('Plan notes loaded')}
+  $('seqpanel').hidden=true;$('seqopen').setAttribute('aria-expanded','false')}
+ else if(b=g('data-rstar')){const r=recentSeqs()[+b.dataset.rstar];if(!r)return;loadSeq(r.steps,r.sets,'Name it, then tap ★ Save sequence');$('seqpanel').hidden=true;$('seqopen').setAttribute('aria-expanded','false');$('seqname').focus()}
+});
+$('seqopen').onclick=()=>{const p=$('seqpanel');p.hidden=!p.hidden;$('seqopen').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)renderLib()};
+$('qdn').onclick=()=>{B.n=Math.max(1,B.n-1);renderSeq()};$('qup').onclick=()=>{B.n=Math.min(30,B.n+1);renderSeq()};
+$('setsdn').onclick=()=>{B.sets=Math.max(1,B.sets-1);renderSeq();syncPlanned()};$('setsup').onclick=()=>{B.sets=Math.min(10,B.sets+1);renderSeq();syncPlanned()};
+function syncPlanned(){if(B.steps.length)$('sn').value=Math.min(150,seqN(B.steps,B.sets))}
+$('qadd').onclick=()=>{const x=cleanStep({n:B.n,t:B.t,loc:B.loc,sit:B.sit});if(!x)return;if(B.steps.length>=30){toast('30 steps max');return}
+ B.steps.push(x);renderSeq();syncPlanned();toast('Added: '+stepTxt(x))};
+$('seqsave').onclick=()=>{if(!B.steps.length)return;const name=$('seqname').value.trim()||seqTxt(B.steps,B.sets).slice(0,60);
+ const key=seqKey(B.steps,B.sets),ex=S.seqs.find(x=>seqKey(x.steps,x.sets)===key);
+ if(ex){S.seqs=S.seqs.map(x=>x.id===ex.id?{...x,name}:x);put('seqs',ex.id)}
+ else{const q={id:uid(),name,steps:B.steps.map(x=>({...x})),sets:B.sets,created:Date.now(),used:0};S.seqs=[...S.seqs,q];put('seqs',q.id)}
+ $('seqname').value='';toast('Saved “'+name+'”');if(!$('seqpanel').hidden)renderLib()};
+$('seqclear').onclick=()=>{B.steps=[];B.sets=1;renderSeq()};
+$('sp').addEventListener('change',()=>{B.t=null;renderSeq()});
 $('sform').addEventListener('submit',e=>{e.preventDefault();const p=find('pitchers',$('sp').value);if(!p)return;
- const s={id:uid(),pid:p.id,pname:(p.num?'#'+p.num+' ':'')+p.name,date:$('sd').value||today(),catcher:$('sc').value.trim(),plan:Math.max(1,Math.min(150,+$('sn').value||30)),goal:$('sg').value.trim(),notes:'',pitches:[],created:Date.now(),updated:Date.now()};
- S.sessions=[...S.sessions,s];put('sessions',s.id);$('sg').value='';$('sc').value='';$('sd').value='';S.cur=s.id;S.type=null;S.pend=null;remember();render()});
+ const s={id:uid(),pid:p.id,pname:(p.num?'#'+p.num+' ':'')+p.name,date:$('sd').value||today(),catcher:$('sc').value.trim(),plan:Math.max(1,Math.min(150,+$('sn').value||30)),seq:B.steps.map(x=>({...x})),sets:B.steps.length?B.sets:1,goal:[seqTxt(B.steps,B.sets),$('sg').value.trim()].filter(Boolean).join(' — ').slice(0,500),notes:'',pitches:[],created:Date.now(),updated:Date.now()};
+ S.sessions=[...S.sessions,s];put('sessions',s.id);$('sg').value='';B.steps=[];B.sets=1;$('seqname').value='';$('seqpanel').hidden=true;$('sc').value='';$('sd').value='';S.cur=s.id;S.type=null;S.pend=null;remember();render()});
 
 document.addEventListener('click',e=>{
  const o=e.target.closest('[data-open]');if(o){openS(o.dataset.open);return}
@@ -801,7 +940,7 @@ async function printReport(list,title){
 if(STANDALONE){$('heroshare').textContent=', and everything is saved on this tablet, even with no signal';$('bgdoc').textContent='Print / save PDF';$('hgdoc').textContent='Day summary · print / PDF'}
 /* ---------- backup files: move data between tablets ---------- */
 $('bksave').onclick=()=>{const data={app:'bullpen-tracker',v:1,saved:new Date().toISOString(),
-  pitchers:S.pitchers,sessions:S.sessions};
+  pitchers:S.pitchers,sessions:S.sessions,seqs:S.seqs};
  saveFile(`bullpen-backup-${today()}.json`,JSON.stringify(data),'application/json')};
 $('bkload').onclick=()=>$('bkfile').click();
 $('bkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
@@ -816,8 +955,10 @@ $('bkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.targe
  for(const raw of d.sessions){if(!raw||!raw.id)continue;const o=clean('sessions',raw.id,raw);if(map[o.pid])o.pid=map[o.pid];
   const cur=S.sessions.find(x=>x.id===o.id);
   if(!cur||(o.updated||0)>(cur.updated||0)){S.sessions=S.sessions.filter(x=>x.id!==o.id).concat(o);chS.push(o.id)}}
+ let nq=0;for(const raw of Array.isArray(d.seqs)?d.seqs:[]){if(!raw||!raw.id)continue;const o=clean('seqs',raw.id,raw);
+  if(!o.steps.length||S.seqs.some(x=>x.id===o.id||seqKey(x.steps,x.sets)===seqKey(o.steps,o.sets)))continue;S.seqs=S.seqs.concat(o);put('seqs',o.id);nq++}
  for(const id of new Set(chP))put('pitchers',id);for(const id of chS)put('sessions',id);
- render();$('bkmsg').textContent=`Loaded ${f.name}: ${chS.length} bullpen${chS.length===1?'':'s'} and ${new Set(chP).size} pitcher change${new Set(chP).size===1?'':'s'} added.`;toast('Backup loaded')};
+ render();$('bkmsg').textContent=`Loaded ${f.name}: ${chS.length} bullpen${chS.length===1?'':'s'} and ${new Set(chP).size} pitcher change${new Set(chP).size===1?'':'s'}${nq?` and ${nq} saved sequence${nq===1?'':'s'}`:''} added.`;toast('Backup loaded')};
 $('bgdoc').onclick=e=>{const s=curS();if(s)sendDoc([s],`Bullpen Summary for ${md(s.date)} — ${s.pname}`,e.currentTarget)};
 $('hgdoc').onclick=e=>{const d=$('hd').value;const list=S.sessions.filter(x=>x.date===d&&x.pitches.length).sort((a,b)=>a.created-b.created);sendDoc(list,`Bullpen Summary for ${md(d)}`,e.currentTarget)};
 
