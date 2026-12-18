@@ -39,7 +39,7 @@ After that, the icon opens the app with no signal. Charting, history and reports
 **Chart screen:** saved sequences show as buttons. Tap one, pick the pitcher and tap **Start charting**.
 
 - The sequence stays picked for the next pitcher.
-- During the pen, the top bar shows the next count and pitch, and the app picks that pitch type for you.
+- During the pen, the top bar and a colored box at the top of the pitch entry card show the current count and pitch, and the app picks that pitch type for you.
 
 ## Where the data lives
 

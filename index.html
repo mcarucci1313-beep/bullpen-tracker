@@ -103,6 +103,12 @@ main{padding-top:20px;padding-bottom:48px}
 .velo{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:8px;align-items:end}
 #stage{margin-top:12px;border-width:2px}
 #stage.on{border-color:var(--clay)}
+#sqnow{display:grid;gap:2px;margin:-4px -4px 12px;padding:10px 14px;border-radius:10px;background:var(--c);color:#fff}
+#sqnow .k{font-size:13px;font-weight:600;opacity:.9}
+#sqnow .p{font-family:"Barlow Condensed",sans-serif;font-size:34px;font-weight:700;line-height:1}
+#sqnow .p span{font-family:Barlow,sans-serif;font-size:16px;font-weight:600}
+#sqnow .n{font-size:13px;opacity:.9}
+#sqnow.done{background:var(--grass)}
 #stitle{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1.1}
 #vchips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
 #vchips button{padding:0;font-family:"Barlow Condensed",sans-serif;font-size:21px}
@@ -287,6 +293,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
    <div>
     <div id="types" role="group" aria-label="Pitch type"></div>
     <div class="card" id="stage">
+     <div id="sqnow" hidden aria-live="polite"></div>
      <div id="stitle">Pitch 1</div>
      <div class="small mute" id="ssub">Tap the zone to place the pitch.</div>
      <div id="vchips" role="group" aria-label="Velo"></div>
@@ -721,8 +728,17 @@ function seqPos(s){
  if(!s||!s.seq||!s.seq.length)return null;const T=s.seq.length,total=T*s.sets,k=s.pitches.length;
  if(k>=total)return {done:true,total,k};return {set:Math.floor(k/T),i:k%T,total,k};
 }
+function renderSqNow(s,P){ // current sequence pitch, at the top of the pitch entry card
+ const el=$('sqnow');el.hidden=!P;if(!P)return;
+ if(P.done){el.className='done';el.style.removeProperty('--c');el.innerHTML='<div class="p">Sequence done ✓</div><div class="n">Extra pitches still chart.</div>';return}
+ const cur=s.seq[P.i],nx=s.seq[P.i+1],real=stepType(cur,pitcherOf(s));
+ el.className='';el.style.setProperty('--c',QT[cur.t][2]);
+ el.innerHTML=`<div class="k">Sequence · pitch ${P.i+1} of ${s.seq.length}</div><div class="p">${cur.c?esc(cur.c)+' · ':''}${cur.t} <span>${QT[cur.t][1]}${cur.t==='BB'&&real?' ('+real+')':''}</span></div>`+
+  (real&&S.type&&real!==S.type?`<div class="n">You picked ${S.type} for this one.</div>`:'')+
+  `<div class="n">${nx?'Then: '+esc(stepTxt(nx)):'Last pitch of the sequence'}</div>`;
+}
 function renderStrip(s){
- const el=$('planstrip'),P=seqPos(s);el.hidden=!P;if(!P)return;
+ const el=$('planstrip'),P=seqPos(s);el.hidden=!P;renderSqNow(s,P);if(!P)return;
  const txt=seqTxt(s.seq,s.sets),extra=s.goal.startsWith(txt)?s.goal.slice(txt.length).replace(/^ — /,''):'';
  const cur=P.done?null:s.seq[P.i];
  const head=P.done?`Sequence done ✓ <span class="small mute" style="font-family:Barlow;font-weight:500">· extra pitches still chart</span>`:
