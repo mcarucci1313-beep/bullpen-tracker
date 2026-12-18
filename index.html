@@ -84,7 +84,7 @@ main{padding-top:20px;padding-bottom:48px}
 .tgm::before,.tgm::after{content:"";position:absolute;background:var(--clay);left:50%;top:50%;transform:translate(-50%,-50%)}
 .tgm::before{width:140%;height:2px}.tgm::after{width:2px;height:140%}
 .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);display:inline-block}
-.plate{width:34%;margin:14px auto 0;aspect-ratio:2/1;background:#fff;clip-path:polygon(0 0,100% 0,100% 45%,50% 100%,0 45%)}
+.plate{width:34%;margin:14px auto 0;aspect-ratio:2/1;background:#fff;clip-path:polygon(50% 0,100% 55%,100% 100%,0 100%,0 55%)} /* pitcher's view: point faces the catcher */
 .zfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
 .zfoot button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
 .tog{display:flex;align-items:center;gap:8px;color:#fff;font-size:15px;min-height:44px;padding:0 6px}
@@ -281,7 +281,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
     <div id="prompt"></div>
     <div class="zwrap">
      <span class="side l" id="sideL"></span>
-     <div id="zone" role="grid" aria-label="Strike zone, catcher's view"></div>
+     <div id="zone" role="grid" aria-label="Strike zone, pitcher's view"></div>
      <span class="side" id="sideR"></span>
     </div>
     <div class="plate" aria-hidden="true"></div>
@@ -327,7 +327,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
   <label style="width:min(180px,100%)">Pitch<select id="ht"></select></label>
  </div>
  <div class="hgrid">
-  <div class="card"><h3 id="heatTitle">Where it ended up</h3><div class="small mute" id="heatSub"></div><div id="heat"></div><p class="note">Catcher's view. Inner 3×3 is the zone. Numbers are share of pitches thrown there.</p></div>
+  <div class="card"><h3 id="heatTitle">Where it ended up</h3><div class="small mute" id="heatSub"></div><div id="heat"></div><p class="note">Pitcher's view. Inner 3×3 is the zone. Numbers are share of pitches thrown there.</p></div>
   <div class="card"><h3>Command trend</h3><div class="small mute">Strike % (bar) and hit-spot % by session, newest first.</div><div id="trend"></div></div>
  </div>
  <div class="card sec">
@@ -415,6 +415,10 @@ const pf=v=>v==null?'—':v+'%';
 // A pitch is a strike when any part of the ball touches the zone (ball radius ~0.05 of the chart).
 const BR=0.05,cellOf=(x,y)=>Math.min(4,Math.floor(y*5))*5+Math.min(4,Math.floor(x*5));
 const ctr=i=>({x:(i%5+.5)/5,y:((i/5|0)+.5)/5});
+// The screen shows the PITCHER'S view (from behind the mound). Saved x and cells stay in catcher's view,
+// so CSV exports and older pitches are unchanged; only drawing and tapping are mirrored.
+const vx=x=>1-x;                              // saved x <-> screen x
+const mir=i=>(i/5|0)*5+4-i%5;                 // saved cell <-> screen cell
 const pxy=q=>q.x!=null?{x:q.x,y:q.y}:ctr(q.a);
 const gxy=q=>q.gx!=null?{x:q.gx,y:q.gy}:q.g!=null?ctr(q.g):null;
 const isK=q=>{if(q.x==null)return inZone(q.a);return q.x>=.2-BR&&q.x<=.8+BR&&q.y>=.2-BR&&q.y<=.8+BR};
@@ -588,8 +592,8 @@ function renderLog(){
  $('progtxt').textContent=`${st.n} of ${s.plan} pitches`;
  $('progbar').style.width=Math.min(100,100*st.n/s.plan)+'%';
  $('progbar').style.background=st.n>s.plan?'#d7263d':'';
- // sides (catcher's view): RHP arm side is catcher's left
- $('sideL').textContent=p.hand==='R'?'Arm side':'Glove side';$('sideR').textContent=p.hand==='R'?'Glove side':'Arm side';
+ // sides (pitcher's view): RHP arm side is on the right
+ $('sideL').textContent=p.hand==='R'?'Glove side':'Arm side';$('sideR').textContent=p.hand==='R'?'Arm side':'Glove side';
  // types
  const ars=(p.ars&&p.ars.length?p.ars:['FB']);
  if(!S.type||!TC[S.type]){const P=seqPos(s);S.type=(P&&!P.done&&stepType(s.seq[P.i],p))||ars[0]}
@@ -603,10 +607,10 @@ function renderLog(){
  $('bclr').hidden=!S.pend||!!S.stage;
  $('bundo').disabled=!s.pitches.length;
  // zone: 25 tap areas + exact pitch marks
- let dots=s.pitches.map((q,i)=>{const c=pxy(q);return `<i class="pd${i===s.pitches.length-1&&!S.stage?' last':' old'}" style="left:${c.x*100}%;top:${c.y*100}%;background:${TC[q.t][2]}"></i>`}).join('');
- if(S.pend)dots+=`<i class="tgm" style="left:${S.pend.x*100}%;top:${S.pend.y*100}%"></i>`;
- if(S.stage)dots+=`<i class="pd stg" style="left:${S.stage.x*100}%;top:${S.stage.y*100}%;background:${tc[2]}"></i>`;
- $('zone').innerHTML=Array.from({length:25},(_,i)=>`<button data-z="${i}" class="${inZone(i)?'s':''}" aria-label="${esc(locName(i,p.hand))}"></button>`).join('')+'<div class="sz"></div>'+dots;
+ let dots=s.pitches.map((q,i)=>{const c=pxy(q);return `<i class="pd${i===s.pitches.length-1&&!S.stage?' last':' old'}" style="left:${vx(c.x)*100}%;top:${c.y*100}%;background:${TC[q.t][2]}"></i>`}).join('');
+ if(S.pend)dots+=`<i class="tgm" style="left:${vx(S.pend.x)*100}%;top:${S.pend.y*100}%"></i>`;
+ if(S.stage)dots+=`<i class="pd stg" style="left:${vx(S.stage.x)*100}%;top:${S.stage.y*100}%;background:${tc[2]}"></i>`;
+ $('zone').innerHTML=Array.from({length:25},(_,j)=>mir(j)).map(i=>`<button data-z="${i}" class="${inZone(i)?'s':''}" aria-label="${esc(locName(i,p.hand))}"></button>`).join('')+'<div class="sz"></div>'+dots;
  // stage panel
  const sv=parseFloat($('velo').value);
  $('stage').classList.toggle('on',!!S.stage);
@@ -647,7 +651,7 @@ function renderHistory(){
  const cnt=Array(25).fill(0);all.forEach(q=>cnt[q.a]++);const mx=Math.max(1,...cnt);
  const st=stats(all);
  $('heatSub').textContent=all.length?`${all.length} pitches · ${pf(pct(st.k,st.n))} strikes · ${pf(pct(st.hit,st.tg))} hit spot · ${ss.length} session${ss.length===1?'':'s'}`:'No pitches charted for this filter yet.';
- $('heat').innerHTML=cnt.map((c,i)=>{const a=c/mx;return `<div class="${a<.45?'lo':''}" style="background:${c?`color-mix(in srgb,var(--clay) ${Math.round(15+85*a)}%,${inZone(i)?'var(--chalk)':'var(--dirt)'})`:inZone(i)?'var(--chalk)':'var(--dirt)'}">${c?`<b>${Math.round(100*c/all.length)}%</b>${c}`:''}</div>`}).join('')+'<div class="sz" style="position:absolute"></div>';
+ $('heat').innerHTML=Array.from({length:25},(_,j)=>mir(j)).map(i=>{const c=cnt[i];const a=c/mx;return `<div class="${a<.45?'lo':''}" style="background:${c?`color-mix(in srgb,var(--clay) ${Math.round(15+85*a)}%,${inZone(i)?'var(--chalk)':'var(--dirt)'})`:inZone(i)?'var(--chalk)':'var(--dirt)'}">${c?`<b>${Math.round(100*c/all.length)}%</b>${c}`:''}</div>`}).join('')+'<div class="sz" style="position:absolute"></div>';
  // trend
  $('trend').innerHTML=ss.slice(0,12).map(x=>{const t=stats(x.pitches.filter(q=>S.histT==='all'||q.t===S.histT));const k=pct(t.k,t.n),h=pct(t.hit,t.tg);
   return `<div class="tr"><span>${fmtDate(x.date)}${S.histP==='all'?`<br><span class="mute">${esc(x.pname)}</span>`:''}</span><div class="bars"><div class="bar"><i style="width:${k||0}%"></i></div><div class="bar sp"><i style="width:${h||0}%"></i></div></div><span>${pf(k)} K<br><span class="mute">${pf(h)} spot</span></span></div>`}).join('')||'<p class="mute">Sessions appear here once charted.</p>';
@@ -690,7 +694,7 @@ function commit(hit){
  const s2=curS(),P=seqPos(s2);if(P&&!P.done){const nt=stepType(s2.seq[P.i],pitcherOf(s2));if(nt&&nt!==S.type){S.type=nt;renderLog()}}
 }
 $('zone').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;
- let pt;if(e.detail===0)pt=ctr(+b.dataset.z);else{const r=$('zone').getBoundingClientRect();pt={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+ let pt;if(e.detail===0)pt=ctr(+b.dataset.z);else{const r=$('zone').getBoundingClientRect();pt={x:vx(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
  pt={x:Math.round(pt.x*1000)/1000,y:Math.round(pt.y*1000)/1000};
  if(S.targets&&!S.pend&&!S.stage){S.pend=pt;renderLog();return}
  S.stage=pt;renderLog()});
@@ -874,7 +878,7 @@ const LONG={FB:'Fastball',SI:'Sinker / 2-seam',CT:'Cutter',SL:'Slider',SW:'Sweep
 function heatTable(ps){
  const cnt=Array(25).fill(0),hit=Array(25).fill(0);ps.forEach(q=>{cnt[q.a]++;if(q.g===q.a)hit[q.a]++});const mx=Math.max(1,...cnt);
  let h='<table border="1" cellpadding="6" style="border-collapse:collapse;text-align:center">';
- for(let r=0;r<5;r++){h+='<tr>';for(let c=0;c<5;c++){const i=r*5+c,z=inZone(i),a=cnt[i]/mx;
+ for(let r=0;r<5;r++){h+='<tr>';for(let c=0;c<5;c++){const i=mir(r*5+c),z=inZone(i),a=cnt[i]/mx;
   const bg=cnt[i]?`rgb(${Math.round(255-(255-232)*a)},${Math.round(255-(255-100)*a)},${Math.round(255-(255-27)*a)})`:(z?'#ffffff':'#eadbc8');
   h+=`<td style="width:44px;height:30px;background-color:${bg};${z?'border:2px solid #000;':''}">${cnt[i]?'<b>'+cnt[i]+'</b>':''}</td>`}h+='</tr>'}
  return h+'</table>';
@@ -890,7 +894,7 @@ function sessionHTML(s,n,showPlan){
  h+='</ul>';
  if(s.catcher||(showPlan&&s.goal))h+=`<p>${s.catcher?'<b>Catcher / coach:</b> '+esc(s.catcher)+'<br>':''}${showPlan&&s.goal?'<b>Plan:</b> '+esc(s.goal):''}</p>`;
  const tgt=s.pitches.some(q=>q.g!=null);
- if(t.n){h+=`<p><b>Location chart</b> (catcher's view, ${hand}HP: arm side is ${hand==='R'?'left':'right'}). Bold box = strike zone; darker = more pitches.</p>`+heatTable(s.pitches);
+ if(t.n){h+=`<p><b>Location chart</b> (pitcher's view, ${hand}HP: arm side is ${hand==='R'?'right':'left'}). Bold box = strike zone; darker = more pitches.</p>`+heatTable(s.pitches);
   h+='<p></p><p><b>Pitch by pitch</b></p>';
   const W=tgt?[24,40,38,100,110,42,52,104]:[24,40,38,150,42,52,134],hd=['#','Pitch','Velo'].concat(tgt?['Target']:[],['Location','Call','Spot','Note']);
   const td=(v,k,b)=>`<td style="width:${W[k]}pt;font-size:10pt;padding:2pt 4pt">${b?'<b>'+v+'</b>':v}</td>`;

@@ -26,6 +26,10 @@ It works with no internet once it's installed on a tablet.
 
 After that, the icon opens the app with no signal. Charting, history and reports all work offline.
 
+## Strike zone view
+
+The zone is drawn from the **pitcher's view**, standing behind the mound. For a right-hander, arm side is on the right. The History heat map and the printed reports use the same view. CSV exports keep their x/y numbers in catcher's view, the same as before, so older data lines up.
+
 ## Pitch sequences
 
 **Sequences tab:** build and save sequences. They aren't tied to any pitcher.
