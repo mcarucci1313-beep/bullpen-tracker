@@ -28,16 +28,12 @@ After that, the icon opens the app with no signal. Charting, history and reports
 
 ## Pitch sequences
 
-- On the Chart screen, build today's plan by tapping:
-  1. how many
-  2. the pitch
-  3. the spot
-  4. a situation (optional)
-
-  Then tap **Add step**, and set how many times through.
-- Name it and tap **★ Save sequence** to keep it.
-- **Saved & recent sequences** lists your saved ones and every sequence from past bullpens. Tap **Use** to load one.
-- During the pen, the top bar shows the current step, and the app picks that pitch type for you.
+- On the Chart screen, tap a **count** (0-0 through 3-2), then tap a **pitch**. That adds it to the sequence. Repeat for each pitch.
+- Use **×** to remove one pitch, or **Undo last**.
+- Tap **★ Save** to keep the sequence. Naming it is optional.
+- Saved sequences (★) and recent ones from past pens show as buttons at the top. One tap loads one.
+- The sequence stays loaded after a bullpen ends. For the next pitcher, pick his name and tap **Start charting**.
+- During the pen, the top bar shows the next count and pitch, and the app picks that pitch type for you.
 
 ## Where the data lives
 
