@@ -31,7 +31,7 @@ After that, the icon opens the app with no signal. Charting, history and reports
 **Sequences tab:** build and save sequences. They aren't tied to any pitcher.
 
 - Tap a **count** (0-0 through 3-2), then tap a **pitch** to add it. Repeat for each pitch.
-- **BB · Breaking ball** means "his breaking ball". During the pen it selects that pitcher's SL, SW, CB, KC or SC.
+- **BB · Breaking ball** means "his breaking ball". During the pen it selects that pitcher's SL, SW, CB or KC.
 - Name it and tap **★ Save sequence**.
 - Each saved sequence has **Use**, **Edit** and **Delete** buttons.
 - Sequences from past pens that you never saved show under **Recent, not saved**. Tap **★ Save** to keep one.

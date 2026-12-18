@@ -380,11 +380,12 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 <div id="printarea"></div>
 <script>
 {
-const TYPES=[['FB','4-seam','#d7263d'],['SI','Sinker','#f46036'],['CT','Cutter','#8c5e3c'],['SL','Slider','#1b98e0'],['SW','Sweeper','#0f7c8c'],['CB','Curveball','#5b3fd6'],['CH','Changeup','#2a9d5c'],['SP','Splitter','#b8860b'],['KC','Knuckle curve','#7a3fb0'],['SC','Screwball','#c2185b'],['KN','Knuckleball','#607080'],['OT','Other','#444']];
-const TC=Object.fromEntries(TYPES.map(t=>[t[0],t]));
+const TYPES=[['FB','4-seam','#d7263d'],['SI','Sinker','#f46036'],['CT','Cutter','#8c5e3c'],['SL','Slider','#1b98e0'],['SW','Sweeper','#0f7c8c'],['CB','Curveball','#5b3fd6'],['CH','Changeup','#2a9d5c'],['SP','Splitter','#b8860b'],['KC','Knuckle curve','#7a3fb0'],['KN','Knuckleball','#607080'],['OT','Other','#444']];
+const RETIRED=[['SC','Screwball','#c2185b']];   // no longer offered; kept so old pitches still display
+const TC=Object.fromEntries([...TYPES,...RETIRED].map(t=>[t[0],t]));
 const $=s=>document.getElementById(s);
 const QT={...TC,BB:['BB','Breaking ball','#7a5195']};   // sequence-only "any breaking ball"
-const BRK=['SL','SW','CB','KC','SC'];
+const BRK=['SL','SW','CB','KC'];
 const stepType=(x,p)=>x.t!=='BB'?x.t:((p&&p.ars)||[]).find(t=>BRK.includes(t))||null;
 const COUNTS=['0-0','0-1','0-2','1-0','1-1','1-2','2-0','2-1','2-2','3-0','3-1','3-2'];
 const cleanStep=d=>d&&QT[d.t]?{c:COUNTS.includes(d.c)?d.c:'',t:d.t}:null;
@@ -759,7 +760,7 @@ function renderSeqTab(){
  $('qtitle').textContent=ed?'Edit: '+ed.name:'New sequence';
  $('seqsave').textContent=ed?'★ Save changes':'★ Save sequence';
  $('qc').innerHTML=COUNTS.map(c=>`<button type="button" data-qc="${c}" aria-pressed="${E.c===c}">${c}</button>`).join('');
- $('qt').innerHTML=[TYPES[0],QT.BB,...TYPES.slice(1)].map(([t,l,c])=>`<button type="button" class="pt" data-qt="${t}" style="--c:${c}">${t} <span>${l}</span></button>`).join('');
+ $('qt').innerHTML=[...TYPES,QT.BB].map(([t,l,c])=>`<button type="button" class="pt" data-qt="${t}" style="--c:${c}">${t} <span>${l}</span></button>`).join('');
  $('steps').innerHTML=E.steps.length?pills(E.steps,true):'<span class="small mute">Tap a count, then a pitch. Repeat for each pitch in the sequence.</span>';
  const saved=savedSeqs(),rec=recentSeqs();
  $('seqlist').innerHTML=(saved.length?saved.map(x=>`<div class="it"><div class="top"><b>★ ${esc(x.name)}</b><span class="small mute">${x.steps.length} pitches</span>
