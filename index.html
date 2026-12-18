@@ -201,6 +201,12 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 .quick button.sv{border-color:var(--clay)}
 .quick button[aria-pressed=true]{background:var(--grass);border-color:var(--grass);color:#fff}
 .quick button[aria-pressed=true] span{color:#dfe5f7}
+.lib{display:grid;gap:8px}
+.lib h3{margin:12px 0 0;font-size:16px}
+.lib .it{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.lib .it .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.lib .it .top b{flex:1;min-width:120px;font-size:17px}
+.lib .it .seqline .stp{padding-right:10px}
 #planstrip{margin-bottom:16px;display:grid;gap:10px}
 #planstrip .now{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;line-height:1.1}
 #planstrip .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -218,7 +224,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 <header class="band"><div class="wrap">
  <h1><img src="tiger.png" alt="">Bullpen tracker</h1>
  <span id="sync">Connecting…</span>
- <nav aria-label="Views"><a href="#log" id="n-log">Chart</a><a href="#history" id="n-history">History</a><a href="#roster" id="n-roster">Staff</a></nav>
+ <nav aria-label="Views"><a href="#log" id="n-log">Chart</a><a href="#seq" id="n-seq">Sequences</a><a href="#history" id="n-history">History</a><a href="#roster" id="n-roster">Staff</a></nav>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -242,14 +248,9 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
     <label>Planned pitches<input id="sn" type="number" inputmode="numeric" min="1" max="150" value="30"></label>
     <label class="full">Catcher / coach<input id="sc" placeholder="Optional"></label>
     <div class="full seqb">
-     <div><span class="sublbl" style="font-size:16px;color:var(--ink)">Sequence <span class="mute" style="font-weight:500">(optional) · tap one to use it</span></span>
-      <div id="quick" class="quick"></div></div>
-     <div class="seqbox">
-      <div><span class="sublbl">1 · Count</span><div class="picks counts" id="qc" role="group" aria-label="Count"></div></div>
-      <div><span class="sublbl">2 · Pitch <span style="font-weight:500">(tap to add it)</span></span><div class="picks" id="qt" role="group" aria-label="Pitch"></div></div>
-      <div id="steps" class="seqline" aria-live="polite"></div>
-      <div class="row" id="seqsaverow" hidden><input id="seqname" placeholder="Name it (e.g. Tuesday pen)" maxlength="40" style="flex:1;min-width:160px"><button type="button" id="seqsave">★ Save</button><button type="button" id="squndo" class="ghost">Undo last</button><button type="button" id="seqclear" class="ghost">Clear</button><button type="button" id="seqdel" class="ghost" hidden>Delete saved</button></div>
-     </div>
+     <div class="row" style="justify-content:space-between"><span class="sublbl" style="font-size:16px;color:var(--ink);margin:0">Sequence <span class="mute" style="font-weight:500">(optional)</span></span><a href="#seq" class="small" style="color:var(--grass);font-weight:600">Build or edit sequences →</a></div>
+     <div id="quick" class="quick"></div>
+     <div id="selprev" class="seqline"></div>
      <label>Other notes for today (optional)<textarea id="sg" placeholder="e.g. work on staying closed"></textarea></label>
     </div>
     <button class="pri full" id="sgo" type="submit">Start charting</button>
@@ -329,6 +330,23 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
    <button id="hcsv" class="ghost" style="align-self:flex-end">Export all to CSV</button></div>
   
   <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Pitcher</th><th>Pitches</th><th>Strike %</th><th>Hit spot %</th><th>Top velo</th><th></th></tr></thead><tbody id="htab"></tbody></table></div>
+ </div>
+</section>
+
+<!-- SEQUENCES -->
+<section id="v-seq" hidden>
+ <div class="setup">
+  <div class="card">
+   <h2 id="qtitle">New sequence</h2>
+   <div class="seqb" style="margin-top:12px">
+    <div><span class="sublbl">1 · Count</span><div class="picks counts" id="qc" role="group" aria-label="Count"></div></div>
+    <div><span class="sublbl">2 · Pitch <span style="font-weight:500">(tap to add it)</span></span><div class="picks" id="qt" role="group" aria-label="Pitch"></div></div>
+    <div id="steps" class="seqline" aria-live="polite"></div>
+    <label>Name<input id="seqname" maxlength="40" placeholder="e.g. Tuesday pen" autocomplete="off"></label>
+    <div class="row"><button type="button" class="pri" id="seqsave">★ Save sequence</button><button type="button" id="squndo" class="ghost">Undo last</button><button type="button" id="seqclear" class="ghost">Clear</button></div>
+   </div>
+  </div>
+  <div class="card"><h2>Saved sequences</h2><div id="seqlist" class="lib" style="margin-top:10px"></div></div>
  </div>
 </section>
 
@@ -528,8 +546,8 @@ function pitcherOf(s){return s&&find('pitchers',s.pid)}
 function render(){
  if(!S.ready)return;
  $('loading').hidden=true;
- for(const v of ['log','history','roster']){$('v-'+v).hidden=S.view!==v;const a=$('n-'+v);if(S.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
- if(S.view==='log')renderLog();else if(S.view==='history')renderHistory();else renderRoster();
+ for(const v of ['log','seq','history','roster']){$('v-'+v).hidden=S.view!==v;const a=$('n-'+v);if(S.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(S.view==='log')renderLog();else if(S.view==='seq')renderSeqTab();else if(S.view==='history')renderHistory();else renderRoster();
 }
 function fillSelect(sel,opts,val){
  if(document.activeElement===sel)return;
@@ -547,7 +565,7 @@ function renderLog(){
   const ps=[...S.pitchers].sort((a,b)=>a.name.localeCompare(b.name));
   fillSelect($('sp'),ps.map(p=>[p.id,pLabel(p)]),$('sp').value);
   if(!$('sd').value)$('sd').value=today();
-  renderSeq();syncPlanned();
+  renderPick();
   const td=S.sessions.filter(x=>x.date===today()).sort((a,b)=>b.updated-a.updated);
   $('todayList').innerHTML=td.length?`<h3 style="margin:18px 0 8px">Today's pens</h3>`+td.map(x=>{const st=stats(x.pitches);return `<button class="ghost" data-open="${esc(x.id)}" style="color:#fff;border-color:rgba(255,255,255,.3);margin:0 6px 6px 0">${esc(x.pname)} · ${st.n} pitches · ${pf(pct(st.k,st.n))} K</button>`}).join(''):'';
   return;
@@ -692,8 +710,9 @@ $('vup').onclick=()=>bump(1);$('vdn').onclick=()=>bump(-1);
 let nt;$('notes').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{const v=$('notes').value;const s=curS();if(s&&s.notes!==v){const c=structuredClone(s);c.notes=v;c.updated=Date.now();S.sessions=S.sessions.map(x=>x.id===c.id?c:x);put('sessions',c.id)}},700)});
 $('bend').onclick=()=>{const s=curS();if(s){const t=stats(s.pitches);toast(`Saved: ${t.n} pitches, ${pf(pct(t.k,t.n))} strikes`)}S.cur=null;S.pend=null;S.stage=null;remember();render()};
 
-/* ---------- pitch sequences: count + pitch, one-tap saved and recent ---------- */
-const B={steps:[],c:'0-0',more:false,savedId:null};
+/* ---------- pitch sequences: built on the Sequences tab, picked with one tap on Chart ---------- */
+const E={steps:[],c:'0-0',id:null};          // sequence being built or edited
+const SEL={steps:[],id:null};                // sequence chosen for the next bullpen (stays for the next pitcher)
 function seqPos(s){
  if(!s||!s.seq||!s.seq.length)return null;const T=s.seq.length,total=T*s.sets,k=s.pitches.length;
  if(k>=total)return {done:true,total,k};return {set:Math.floor(k/T),i:k%T,total,k};
@@ -706,56 +725,66 @@ function renderStrip(s){
   `Next: ${cur.c?esc(cur.c)+' · ':''}${cur.t} <span class="small mute" style="font-family:Barlow;font-weight:500">${TC[cur.t][1]} · pitch ${P.i+1} of ${s.seq.length}</span>`;
  el.innerHTML=`<div class="now">${head}</div><div class="pills">${s.seq.map((x,i)=>`<span class="pill ${P.done||i<P.i?'done':i===P.i?'cur':''}" style="--c:${TC[x.t][2]}">${esc(stepTxt(x))}</span>`).join('')}</div>${extra?`<div class="small mute">${esc(extra)}</div>`:''}`;
 }
-function quickList(){
- const saved=[...S.seqs].filter(x=>x.steps.length).sort((a,b)=>(b.used||b.created)-(a.used||a.created));
- const keys=new Set(saved.map(x=>seqKey(x.steps,1))),seen=new Set(),rec=[];
+const pills=(st,del)=>st.map((x,i)=>`<span class="stp" style="--c:${TC[x.t][2]}"><i>${i+1}</i>${esc(stepTxt(x))}${del?`<button type="button" data-sx="${i}" aria-label="Remove pitch ${i+1}">×</button>`:''}</span>`).join('');
+function savedSeqs(){return [...S.seqs].filter(x=>x.steps.length).sort((a,b)=>(b.used||b.created)-(a.used||a.created))}
+function recentSeqs(){
+ const keys=new Set(S.seqs.map(x=>seqKey(x.steps,1))),seen=new Set(),rec=[];
  for(const x of [...S.sessions].sort((a,b)=>b.created-a.created)){
   if(!x.seq.length)continue;const k=seqKey(x.seq,1);if(keys.has(k)||seen.has(k))continue;seen.add(k);
-  rec.push({key:k,steps:x.seq,who:x.pname,date:x.date});if(rec.length>=6)break}
- return {saved,rec};
+  rec.push({key:k,steps:x.seq,date:x.date});if(rec.length>=6)break}
+ return rec;
 }
-function renderSeq(){
- const p=find('pitchers',$('sp').value);const ars=p&&p.ars.length?p.ars:['FB'];
- const others=TYPES.map(t=>t[0]).filter(t=>!ars.includes(t));
- const show=[...ars,...(B.more?others:[])];
- $('qc').innerHTML=COUNTS.map(c=>`<button type="button" data-qc="${c}" aria-pressed="${B.c===c}">${c}</button>`).join('');
- $('qt').innerHTML=show.map(t=>`<button type="button" class="pt" data-qt="${t}" style="--c:${TC[t][2]}">${t} <span>${TC[t][1]}</span></button>`).join('')+
-  (others.length?`<button type="button" data-qmore aria-expanded="${!!B.more}">${B.more?'Fewer':'More pitches…'}</button>`:'');
- $('steps').innerHTML=B.steps.length?B.steps.map((x,i)=>`<span class="stp" style="--c:${TC[x.t][2]}"><i>${i+1}</i>${esc(stepTxt(x))}<button type="button" data-sx="${i}" aria-label="Remove pitch ${i+1}">×</button></span>`).join(''):
-  '<span class="small mute">Tap a count, then a pitch. Repeat for each pitch in the sequence.</span>';
- $('seqsaverow').hidden=!B.steps.length;
- const sv=B.savedId&&find('seqs',B.savedId);
- $('seqdel').hidden=!sv;$('seqsave').textContent=sv?'★ Save changes':'★ Save';
- const curK=B.steps.length?seqKey(B.steps,1):'';
- const {saved,rec}=quickList();
- $('quick').innerHTML=saved.map(x=>`<button type="button" class="sv" data-use="${esc(x.id)}" aria-pressed="${seqKey(x.steps,1)===curK}"><b>★ ${esc(x.name)}</b><span>${x.steps.length} pitches · ${esc(seqTxt(x.steps,1))}</span></button>`).join('')+
-  rec.map((x,i)=>`<button type="button" data-rec="${i}" aria-pressed="${x.key===curK}"><b>Recent · ${x.steps.length} pitches</b><span>${esc(seqTxt(x.steps,1))}</span></button>`).join('')||
-  '<span class="small mute">Your saved and recent sequences will show up here as buttons.</span>';
+/* Chart screen: pick one */
+function renderPick(){
+ const curK=SEL.steps.length?seqKey(SEL.steps,1):'';const saved=savedSeqs(),rec=recentSeqs();
+ $('quick').innerHTML=(saved.length||rec.length?`<button type="button" data-pick="" aria-pressed="${!curK}"><b>No sequence</b><span>Chart freely</span></button>`:'')+
+  saved.map(x=>`<button type="button" class="sv" data-pick="${esc(x.id)}" aria-pressed="${seqKey(x.steps,1)===curK}"><b>★ ${esc(x.name)}</b><span>${x.steps.length} pitches · ${esc(seqTxt(x.steps,1))}</span></button>`).join('')+
+  rec.map((x,i)=>`<button type="button" data-pickrec="${i}" aria-pressed="${x.key===curK}"><b>Recent · ${x.steps.length} pitches</b><span>${esc(seqTxt(x.steps,1))}</span></button>`).join('')||
+  '<span class="small mute">No sequences yet. Build and save them on the Sequences tab.</span>';
+ $('selprev').innerHTML=SEL.steps.length?pills(SEL.steps,false):'';
 }
-function setSteps(steps,id){B.steps=steps.map(x=>({...x}));B.savedId=id||null;$('seqname').value='';renderSeq();syncPlanned()}
-function syncPlanned(){if(B.steps.length)$('sn').value=Math.min(150,B.steps.length)}
-$('sform').addEventListener('click',e=>{
+function pick(steps,id){SEL.steps=steps.map(x=>({...x}));SEL.id=id||null;
+ if(SEL.steps.length)$('sn').value=Math.min(150,SEL.steps.length);
+ if(id){S.seqs=S.seqs.map(x=>x.id===id?{...x,used:Date.now()}:x);put('seqs',id)}
+ renderPick()}
+$('quick').addEventListener('click',e=>{
+ let b=e.target.closest('[data-pick]');if(b){const id=b.dataset.pick;if(!id){pick([]);return}const q=find('seqs',id);if(q)pick(q.steps,q.id);return}
+ b=e.target.closest('[data-pickrec]');if(b){const r=recentSeqs()[+b.dataset.pickrec];if(r)pick(r.steps)}});
+/* Sequences tab: build, save, edit */
+function renderSeqTab(){
+ const ed=E.id&&find('seqs',E.id);if(E.id&&!ed)E.id=null;
+ $('qtitle').textContent=ed?'Edit: '+ed.name:'New sequence';
+ $('seqsave').textContent=ed?'★ Save changes':'★ Save sequence';
+ $('qc').innerHTML=COUNTS.map(c=>`<button type="button" data-qc="${c}" aria-pressed="${E.c===c}">${c}</button>`).join('');
+ $('qt').innerHTML=TYPES.map(([t,l,c])=>`<button type="button" class="pt" data-qt="${t}" style="--c:${c}">${t} <span>${l}</span></button>`).join('');
+ $('steps').innerHTML=E.steps.length?pills(E.steps,true):'<span class="small mute">Tap a count, then a pitch. Repeat for each pitch in the sequence.</span>';
+ const saved=savedSeqs(),rec=recentSeqs();
+ $('seqlist').innerHTML=(saved.length?saved.map(x=>`<div class="it"><div class="top"><b>★ ${esc(x.name)}</b><span class="small mute">${x.steps.length} pitches</span>
+   <button type="button" class="pri" data-use="${esc(x.id)}">Use</button><button type="button" data-edit="${esc(x.id)}">Edit</button><button type="button" class="ghost" data-qdel="${esc(x.id)}">Delete</button></div>
+   <div class="seqline">${pills(x.steps,false)}</div></div>`).join(''):'<p class="small mute" style="margin:0">Nothing saved yet. Build one on the left and tap ★ Save sequence.</p>')+
+  (rec.length?'<h3>Recent, not saved</h3>'+rec.map((x,i)=>`<div class="it"><div class="top"><b>${md(x.date)} · ${x.steps.length} pitches</b>
+   <button type="button" data-rstar="${i}">★ Save</button></div><div class="seqline">${pills(x.steps,false)}</div></div>`).join(''):'');
+}
+$('v-seq').addEventListener('click',e=>{
  const g=k=>e.target.closest('['+k+']');let b;
- if(b=g('data-qc')){B.c=b.dataset.qc;renderSeq()}
- else if(b=g('data-qt')){if(B.steps.length>=60){toast('60 pitches max');return}B.steps.push({c:B.c,t:b.dataset.qt});renderSeq();syncPlanned()}
- else if(g('data-qmore')){B.more=!B.more;renderSeq()}
- else if(b=g('data-sx')){B.steps.splice(+b.dataset.sx,1);renderSeq();syncPlanned()}
- else if(b=g('data-use')){const q=find('seqs',b.dataset.use);if(!q)return;setSteps(q.steps,q.id);toast('Loaded '+q.name);
-  S.seqs=S.seqs.map(x=>x.id===q.id?{...x,used:Date.now()}:x);put('seqs',q.id)}
- else if(b=g('data-rec')){const r=quickList().rec[+b.dataset.rec];if(r){setSteps(r.steps);toast('Sequence loaded')}}
+ if(b=g('data-qc')){E.c=b.dataset.qc;renderSeqTab()}
+ else if(b=g('data-qt')){if(E.steps.length>=60){toast('60 pitches max');return}E.steps.push({c:E.c,t:b.dataset.qt});renderSeqTab()}
+ else if(b=g('data-sx')){E.steps.splice(+b.dataset.sx,1);renderSeqTab()}
+ else if(b=g('data-use')){const q=find('seqs',b.dataset.use);if(!q)return;pick(q.steps,q.id);toast('Using '+q.name);go('log')}
+ else if(b=g('data-edit')){const q=find('seqs',b.dataset.edit);if(!q)return;E.steps=q.steps.map(x=>({...x}));E.id=q.id;$('seqname').value=q.name;renderSeqTab();$('qtitle').scrollIntoView({block:'start',behavior:'smooth'})}
+ else if(b=g('data-qdel')){const q=find('seqs',b.dataset.qdel);if(q&&confirm(`Delete the saved sequence "${q.name}"?`)){if(E.id===q.id)E.id=null;del('seqs',q.id)}}
+ else if(b=g('data-rstar')){const r=recentSeqs()[+b.dataset.rstar];if(!r)return;E.steps=r.steps.map(x=>({...x}));E.id=null;$('seqname').value='';renderSeqTab();$('seqname').focus();toast('Name it, then tap ★ Save sequence')}
 });
 $('seqname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('seqsave').click()}});
-$('squndo').onclick=()=>{B.steps.pop();renderSeq();syncPlanned()};
-$('seqclear').onclick=()=>{B.steps=[];B.savedId=null;renderSeq()};
-$('seqsave').onclick=()=>{if(!B.steps.length)return;const sv=B.savedId&&find('seqs',B.savedId);
- const name=$('seqname').value.trim()||(sv?sv.name:'Sequence '+(S.seqs.length+1));
- if(sv){S.seqs=S.seqs.map(x=>x.id===sv.id?{...x,name,steps:B.steps.map(y=>({...y}))}:x);put('seqs',sv.id)}
- else{const q={id:uid(),name,steps:B.steps.map(y=>({...y})),sets:1,created:Date.now(),used:Date.now()};S.seqs=[...S.seqs,q];put('seqs',q.id);B.savedId=q.id}
- $('seqname').value='';renderSeq();toast('Saved “'+name+'”')};
-$('seqdel').onclick=()=>{const q=B.savedId&&find('seqs',B.savedId);if(q&&confirm(`Delete the saved sequence "${q.name}"?`)){del('seqs',q.id);B.savedId=null;renderSeq()}};
-$('sp').addEventListener('change',()=>renderSeq());
+$('squndo').onclick=()=>{E.steps.pop();renderSeqTab()};
+$('seqclear').onclick=()=>{E.steps=[];E.id=null;$('seqname').value='';renderSeqTab()};
+$('seqsave').onclick=()=>{if(!E.steps.length){toast('Add some pitches first');return}const ed=E.id&&find('seqs',E.id);
+ const name=$('seqname').value.trim()||(ed?ed.name:'Sequence '+(S.seqs.length+1));const steps=E.steps.map(y=>({...y}));
+ if(ed){S.seqs=S.seqs.map(x=>x.id===ed.id?{...x,name,steps}:x);put('seqs',ed.id)}
+ else{const q={id:uid(),name,steps,sets:1,created:Date.now(),used:Date.now()};S.seqs=[...S.seqs,q];put('seqs',q.id)}
+ E.steps=[];E.id=null;$('seqname').value='';renderSeqTab();toast('Saved “'+name+'”')};
 $('sform').addEventListener('submit',e=>{e.preventDefault();const p=find('pitchers',$('sp').value);if(!p)return;
- const s={id:uid(),pid:p.id,pname:(p.num?'#'+p.num+' ':'')+p.name,date:$('sd').value||today(),catcher:$('sc').value.trim(),plan:Math.max(1,Math.min(150,+$('sn').value||30)),seq:B.steps.map(x=>({...x})),sets:1,goal:[seqTxt(B.steps,1),$('sg').value.trim()].filter(Boolean).join(' — ').slice(0,500),notes:'',pitches:[],created:Date.now(),updated:Date.now()};
+ const s={id:uid(),pid:p.id,pname:(p.num?'#'+p.num+' ':'')+p.name,date:$('sd').value||today(),catcher:$('sc').value.trim(),plan:Math.max(1,Math.min(150,+$('sn').value||30)),seq:SEL.steps.map(x=>({...x})),sets:1,goal:[seqTxt(SEL.steps,1),$('sg').value.trim()].filter(Boolean).join(' — ').slice(0,500),notes:'',pitches:[],created:Date.now(),updated:Date.now()};
  S.sessions=[...S.sessions,s];put('sessions',s.id);$('sg').value='';$('sc').value='';$('sd').value='';S.cur=s.id;S.type=null;S.pend=null;remember();render()});
 
 document.addEventListener('click',e=>{
@@ -948,7 +977,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- routing + boot ---------- */
-function route(){const h=location.hash.slice(1);S.view=['log','history','roster'].includes(h)?h:'log';render()}
+function route(){const h=location.hash.slice(1);S.view=['log','seq','history','roster'].includes(h)?h:'log';render()}
 addEventListener('hashchange',route);
 function start(d){
  d=d||{};

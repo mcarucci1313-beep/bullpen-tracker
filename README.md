@@ -28,11 +28,16 @@ After that, the icon opens the app with no signal. Charting, history and reports
 
 ## Pitch sequences
 
-- On the Chart screen, tap a **count** (0-0 through 3-2), then tap a **pitch**. That adds it to the sequence. Repeat for each pitch.
-- Use **×** to remove one pitch, or **Undo last**.
-- Tap **★ Save** to keep the sequence. Naming it is optional.
-- Saved sequences (★) and recent ones from past pens show as buttons at the top. One tap loads one.
-- The sequence stays loaded after a bullpen ends. For the next pitcher, pick his name and tap **Start charting**.
+**Sequences tab:** build and save sequences. They aren't tied to any pitcher.
+
+- Tap a **count** (0-0 through 3-2), then tap a **pitch** to add it. Repeat for each pitch.
+- Name it and tap **★ Save sequence**.
+- Each saved sequence has **Use**, **Edit** and **Delete** buttons.
+- Sequences from past pens that you never saved show under **Recent, not saved**. Tap **★ Save** to keep one.
+
+**Chart screen:** saved sequences show as buttons. Tap one, pick the pitcher and tap **Start charting**.
+
+- The sequence stays picked for the next pitcher.
 - During the pen, the top bar shows the next count and pitch, and the app picks that pitch type for you.
 
 ## Where the data lives
