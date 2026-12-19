@@ -45,6 +45,23 @@ The zone is drawn from the **pitcher's view**, standing behind the mound. For a 
 - The sequence stays picked for the next pitcher.
 - During the pen, the top bar and a colored box at the top of the pitch entry card show the current count and pitch, and the app picks that pitch type for you.
 
+## Staff sync (several tablets, one set of data)
+
+When staff sync is on, every tablet signed in to the staff account shares the same pitchers, bullpens and sequences.
+
+- **With signal:** changes show up on the other tablets within a few seconds.
+- **With no signal:** each tablet keeps charting and saves everything on itself. When it gets signal again, it sends its changes and picks up everyone else's.
+- Sign in once on each tablet, with internet. It stays signed in, including offline.
+
+Sync uses a free Google Firebase project that belongs to you. To turn it on:
+
+1. Create a project at console.firebase.google.com.
+2. Add a **Firestore Database** and paste `firestore.rules` into its **Rules** tab.
+3. Turn on **Email/Password** sign-in and add a staff user.
+4. Register a **Web app** and copy its config into `firebase-config.js`.
+
+With `firebase-config.js` left as `null`, each tablet keeps its own data, as before.
+
 ## Where the data lives
 
 - Every pitch is saved on the tablet it was charted on.
@@ -72,6 +89,7 @@ When you change any file, bump `VERSION` in `sw.js` so tablets download the new 
 | `index.html` | The whole app |
 | `sw.js` | Offline cache |
 | `manifest.webmanifest`, `icons/` | Home screen install |
+| `firebase-config.js`, `firestore.rules`, `vendor/firebase.js` | Staff sync settings, database rules, and the sync library (stored locally so it works offline) |
 | `roster.json` | Staff list loaded the first time a tablet opens the app |
 | `fonts/` | Fonts, stored locally so they work offline |
 | `logo.png`, `tiger.png`, `logo-doc.png` | Logos for the app and reports |

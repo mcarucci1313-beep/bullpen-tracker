@@ -236,6 +236,17 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 <main class="band"><div class="wrap">
 
 <div id="loading" class="card"><h2>Loading the staff…</h2><p class="mute" id="loadmsg">Connecting to team storage.</p><button id="offline" hidden>Use on this device only</button></div>
+<div id="signin" class="card" hidden style="max-width:460px;margin:0 auto">
+ <h2>Sign in to staff sync</h2>
+ <p class="mute small" style="margin:6px 0 14px">Sign in once on each tablet, with internet. Every tablet signed in to the staff account sees the same pitchers, bullpens and sequences. After that it works with no signal, and syncs when the signal comes back.</p>
+ <form id="siform" class="form" style="grid-template-columns:minmax(0,1fr)">
+  <label>Staff email<input id="siemail" type="email" autocomplete="username" required></label>
+  <label>Password<input id="sipass" type="password" autocomplete="current-password" required></label>
+  <div id="simsg" class="small" style="color:#b3261e" role="alert"></div>
+  <button class="pri" id="sigo" type="submit">Sign in</button>
+  <button type="button" class="ghost" id="silocal">Use this tablet without staff sync</button>
+ </form>
+</div>
 
 <!-- CHART VIEW -->
 <section id="v-log" hidden>
@@ -373,6 +384,10 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
    </form>
   </div>
   <div class="card"><h2>Staff</h2><div id="rlist" class="sec"></div></div>
+  <div class="card" id="synccard" hidden><h2>Staff sync</h2>
+   <p class="small" id="syncwho" style="margin:6px 0 4px"></p>
+   <p class="mute small" style="margin:0 0 12px">Every tablet signed in to this account shares the same pitchers, bullpens and sequences. With no signal, pitches are saved on the tablet and sent as soon as the signal comes back.</p>
+   <button type="button" class="ghost" id="syncout">Sign out of this tablet</button></div>
   <div class="card"><h2>Backup &amp; share</h2>
    <p class="mute" id="bkmsg" style="margin:6px 0 12px">Save a backup file of every pitcher and bullpen. Load another coach's backup file to add their sessions to this tablet. Nothing already here is removed.</p>
    <div class="row"><button class="pri" id="bksave" type="button">Save backup file</button><button class="ghost" id="bkload" type="button">Load backup file</button>
@@ -385,6 +400,7 @@ td button{min-height:38px;font-size:14px;padding:0 10px}
 <div id="gbox" class="card" hidden role="status" style="position:fixed;right:16px;bottom:16px;max-width:min(420px,calc(100vw - 32px));z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.25)"><div id="gmsg"></div><div class="row" style="margin-top:10px"><a id="glink" target="_blank" rel="noopener" hidden><button class="pri">Open the doc</button></a><button id="gclose" class="ghost">Close</button></div></div>
 
 <div id="printarea"></div>
+<script src="firebase-config.js"></script>
 <script>
 {
 const TYPES=[['FB','4-seam','#d7263d'],['SI','Sinker','#f46036'],['CT','Cutter','#8c5e3c'],['SL','Slider','#1b98e0'],['SW','Sweeper','#0f7c8c'],['CB','Curveball','#5b3fd6'],['CH','Changeup','#2a9d5c'],['SP','Splitter','#b8860b'],['KC','Knuckle curve','#7a3fb0'],['KN','Knuckleball','#607080'],['OT','Other','#444']];
@@ -444,8 +460,8 @@ function nOut(){return Object.keys(outbox).length}
 function status(){
  if(local)return setSync(STANDALONE?'Saved on this tablet':'Saved on this device');
  if(syncErr)return setSync(syncErr);
- const n=nOut();
- if(netDown||navigator.onLine===false)return setSync(n?'Offline · saved on this tablet, will sync when back online':'Offline · all saved');
+ const n=nOut()+cloudPending();
+ if(netDown||navigator.onLine===false||cloudOff)return setSync(n?'Offline · saved on this tablet, will sync when back online':'Offline · all saved');
  setSync(n?'Syncing…':'Saved · shared with staff');
 }
 function find(col,id){return S[col].find(x=>x.id===id)}
@@ -483,6 +499,63 @@ async function flushAll(){
 setInterval(()=>{if(nOut()){syncErr='';flushAll()}},15000);
 addEventListener('online',()=>{netDown=false;syncErr='';status();flushAll()});
 addEventListener('offline',()=>{netDown=true;status()});
+/* ---------- staff sync (Firebase): every signed-in tablet shares one database ---------- */
+// Firestore keeps its own copy and write queue on the tablet (IndexedDB), so the app opens, charts and
+// saves with no signal; queued writes go out when the signal returns, and other tablets update live.
+const CFG=window.BULLPEN_FIREBASE&&window.BULLPEN_FIREBASE.projectId?window.BULLPEN_FIREBASE:null;
+let FB=null,FBX=null,cloud=false,cloudOff=false;const cpend={},coff={};
+function cloudPending(){return cloud?Object.values(cpend).reduce((a,b)=>a+b,0):0}
+function fsAdapter(fs){
+ const settle=(p,what)=>{p.catch(e=>{console.error(what,e);syncErr=e&&e.code==='permission-denied'?'Sync refused — sign in again on the Staff tab':'Sync error — changes kept on this tablet';status()});
+  // a write counts as saved once Firestore has queued it on the tablet; it reaches the server when online
+  return Promise.race([p,new Promise(r=>setTimeout(r,1500))])};
+ return {collection:col=>({
+  doc:id=>({set:d=>settle(FB.setDoc(FB.doc(fs,col,id),d),col+'/'+id),delete:()=>settle(FB.deleteDoc(FB.doc(fs,col,id)),col+'/'+id)}),
+  onSnapshot:(f,err)=>FB.onSnapshot(FB.collection(fs,col),{includeMetadataChanges:true},snap=>{
+   cpend[col]=snap.docs.filter(d=>d.metadata.hasPendingWrites).length;coff[col]=snap.metadata.fromCache;
+   cloudOff=Object.values(coff).some(Boolean)&&(navigator.onLine===false||netDown||Object.values(coff).every(Boolean));
+   f({metadata:{fromCache:snap.metadata.fromCache},docs:snap.docs.map(d=>({id:d.id,data:()=>d.data()}))})},err)})};
+}
+function showSignin(msg){$('loading').hidden=true;$('signin').hidden=false;$('simsg').textContent=msg||'';$('app')&&($('app').hidden=true)}
+async function startCloud(){
+ cloud=true;$('loadmsg').textContent='Connecting to staff sync…';
+ try{
+  FB=await import('./vendor/firebase.js');
+  const app=FB.initializeApp(CFG);
+  const auth=FB.initializeAuth(app,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence]});
+  let fs;try{fs=FB.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:FB.persistentLocalCache({tabManager:FB.persistentMultipleTabManager()})})}
+  catch(e){console.warn('offline cache unavailable',e);fs=FB.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:FB.memoryLocalCache()})}
+  if(CFG.emulator){FB.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});FB.connectFirestoreEmulator(fs,'127.0.0.1',8080)}
+  FBX={auth,fs};
+  FB.onAuthStateChanged(auth,u=>{
+   if(u){$('signin').hidden=true;$('syncwho').textContent='Signed in as '+u.email;$('synccard').hidden=false;
+    $('heroshare').textContent=', and every tablet signed in to staff sync sees the same pens, even ones charted with no signal';
+    if(!db){db=fsAdapter(fs);$('loading').hidden=false;startDb()}}
+   else if(db)location.reload();
+   else showSignin();
+  });
+ }catch(e){console.error(e);cloud=false;startLocal();toast("Staff sync couldn't start. Saving on this tablet only.")}
+}
+$('siform').addEventListener('submit',async e=>{e.preventDefault();if(!FBX)return;const b=$('sigo');b.disabled=true;$('simsg').textContent='';
+ try{await FB.signInWithEmailAndPassword(FBX.auth,$('siemail').value.trim(),$('sipass').value);$('sipass').value=''}
+ catch(x){const c=x&&x.code||'';$('simsg').textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'Wrong email or password.':
+  /network/.test(c)?'No internet. Signing in the first time needs a signal.':/too-many/.test(c)?'Too many tries. Wait a minute and try again.':'Could not sign in ('+c+').'}
+ finally{b.disabled=false}});
+$('silocal').onclick=()=>{$('signin').hidden=true;cloud=false;startLocal()};
+$('syncout').onclick=async()=>{const n=cloudPending()+nOut();
+ if(n&&!confirm('This tablet has changes that have not synced yet. Signing out now could lose them. Sign out anyway?'))return;
+ if(!n&&!confirm('Sign out of staff sync on this tablet?'))return;
+ try{await FB.signOut(FBX.auth)}catch(e){toast('Could not sign out')}};
+// first sync on a tablet: send up what was charted here before staff sync, and the starting roster
+async function afterCloudLoad(){
+ const key='bullpen:migrated:'+CFG.projectId;try{if(localStorage.getItem(key))return}catch(e){return}
+ const d={pitchers:[],sessions:[],seqs:[]};
+ for(const col of COLS){try{const a=JSON.parse(localStorage.getItem('bullpen:'+col)||'[]');if(Array.isArray(a))d[col]=a}catch(e){}}
+ if(!S.pitchers.length&&!d.pitchers.length){try{const r=await fetch('roster.json');if(r.ok){const a=await r.json();if(Array.isArray(a))d.pitchers=a}}catch(e){}}
+ const c=mergeData(d);
+ try{localStorage.setItem(key,'1')}catch(e){}
+ if(c.s||c.p||c.q)toast(`Sent this tablet's data to staff sync: ${c.s} bullpen${c.s===1?'':'s'}, ${c.p} pitcher${c.p===1?'':'s'}`);
+}
 function saveLocal(col){try{localStorage.setItem('bullpen:'+col,JSON.stringify(S[col]))}catch(e){}}
 const COLS=['pitchers','sessions','seqs'];
 function clean(col,id,d){return col==='pitchers'?cleanP(String(id),d):col==='seqs'?cleanQ(String(id),d):cleanS(String(id),d)}
@@ -522,7 +595,7 @@ function startDb(){
   db.collection(col).onSnapshot(s=>{
    S[col]=withOutbox(col,s.docs.map(d=>clean(col,d.id,d.data())));
    if(!s.metadata.fromCache){loaded[col]=1;saveCache()}
-   if(loaded.pitchers&&loaded.sessions){clearTimeout(timer);if(netDown&&!nOut())netDown=false}
+   if(loaded.pitchers&&loaded.sessions){clearTimeout(timer);if(netDown&&!nOut())netDown=false;if(cloud&&loaded.seqs&&!afterCloudLoad.done){afterCloudLoad.done=1;afterCloudLoad()}}
    if(S.ready||s.docs.length||(loaded.pitchers&&loaded.sessions)){S.ready=true;status();render()}
   },e=>{console.error(e);clearTimeout(timer);S.ready=true;syncErr=nOut()?'':'Team storage unavailable';status();render()});
  }
@@ -970,22 +1043,26 @@ $('bksave').onclick=()=>{const data={app:'bullpen-tracker',v:1,saved:new Date().
   pitchers:S.pitchers,sessions:S.sessions,seqs:S.seqs};
  saveFile(`bullpen-backup-${today()}.json`,JSON.stringify(data),'application/json')};
 $('bkload').onclick=()=>$('bkfile').click();
-$('bkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
- let d;try{d=JSON.parse(await f.text())}catch(x){toast("That file isn't a bullpen backup");return}
- if(!d||d.app!=='bullpen-tracker'||!Array.isArray(d.pitchers)||!Array.isArray(d.sessions)){toast("That file isn't a bullpen backup");return}
+function mergeData(d){ // add another tablet's or a backup's data; nothing already here is removed
  const map={},chP=[],chS=[];
- for(const raw of d.pitchers){if(!raw||!raw.id)continue;const o=clean('pitchers',raw.id,raw);
+ for(const raw of d.pitchers||[]){if(!raw||!raw.id)continue;const o=clean('pitchers',raw.id,raw);
   const same=S.pitchers.find(x=>x.id===o.id)||S.pitchers.find(x=>x.name.trim().toLowerCase()===o.name.trim().toLowerCase());
   if(same){map[o.id]=same.id;const add=o.ars.filter(t=>!same.ars.includes(t));
    if(add.length){S.pitchers=S.pitchers.map(x=>x.id===same.id?{...x,ars:x.ars.concat(add)}:x);chP.push(same.id)}}
   else{S.pitchers=S.pitchers.concat(o);chP.push(o.id)}}
- for(const raw of d.sessions){if(!raw||!raw.id)continue;const o=clean('sessions',raw.id,raw);if(map[o.pid])o.pid=map[o.pid];
+ for(const raw of d.sessions||[]){if(!raw||!raw.id)continue;const o=clean('sessions',raw.id,raw);if(map[o.pid])o.pid=map[o.pid];
   const cur=S.sessions.find(x=>x.id===o.id);
   if(!cur||(o.updated||0)>(cur.updated||0)){S.sessions=S.sessions.filter(x=>x.id!==o.id).concat(o);chS.push(o.id)}}
  let nq=0;for(const raw of Array.isArray(d.seqs)?d.seqs:[]){if(!raw||!raw.id)continue;const o=clean('seqs',raw.id,raw);
   if(!o.steps.length||S.seqs.some(x=>x.id===o.id||seqKey(x.steps,x.sets)===seqKey(o.steps,o.sets)))continue;S.seqs=S.seqs.concat(o);put('seqs',o.id);nq++}
  for(const id of new Set(chP))put('pitchers',id);for(const id of chS)put('sessions',id);
- render();$('bkmsg').textContent=`Loaded ${f.name}: ${chS.length} bullpen${chS.length===1?'':'s'} and ${new Set(chP).size} pitcher change${new Set(chP).size===1?'':'s'}${nq?` and ${nq} saved sequence${nq===1?'':'s'}`:''} added.`;toast('Backup loaded')};
+ render();return {s:chS.length,p:new Set(chP).size,q:nq};
+}
+$('bkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text())}catch(x){toast("That file isn't a bullpen backup");return}
+ if(!d||d.app!=='bullpen-tracker'||!Array.isArray(d.pitchers)||!Array.isArray(d.sessions)){toast("That file isn't a bullpen backup");return}
+ const c=mergeData(d);
+ render();$('bkmsg').textContent=`Loaded ${f.name}: ${c.s} bullpen${c.s===1?'':'s'} and ${c.p} pitcher change${c.p===1?'':'s'}${c.q?` and ${c.q} saved sequence${c.q===1?'':'s'}`:''} added.`;toast('Backup loaded')};
 $('bgdoc').onclick=e=>{const s=curS();if(s)sendDoc([s],`Bullpen Summary for ${md(s.date)} — ${s.pname}`,e.currentTarget)};
 $('hgdoc').onclick=e=>{const d=$('hd').value;const list=S.sessions.filter(x=>x.date===d&&x.pitches.length).sort((a,b)=>a.created-b.created);sendDoc(list,`Bullpen Summary for ${md(d)}`,e.currentTarget)};
 
@@ -1009,7 +1086,7 @@ function start(d){
  if(d.cur!==undefined)S.cur=d.cur;if(d.type)S.type=d.type;if(d.pend&&typeof d.pend==='object')S.pend=d.pend;if(d.stage&&typeof d.stage==='object')S.stage=d.stage;if(typeof d.pnote==='string')$('pnote').value=d.pnote;
  if(d.histP)S.histP=d.histP;if(d.histT)S.histT=d.histT;
  route();
- if(!window.claude){startLocal();return}
+ if(!window.claude){if(CFG)startCloud();else startLocal();return}
  window.claude.use('db').then(x=>{if(local)return;if(x){db=x;startDb()}else startLocal()},()=>{if(!local)startLocal()});
 }
 if(STANDALONE&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){

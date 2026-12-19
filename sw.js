@@ -1,7 +1,7 @@
 // Offline cache for Bullpen Tracker. Bump VERSION whenever any file changes.
-const VERSION = 'bullpen-v8';
+const VERSION = 'bullpen-v9';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'roster.json',
+  './', 'index.html', 'manifest.webmanifest', 'roster.json', 'firebase-config.js', 'vendor/firebase.js',
   'logo.png', 'tiger.png', 'logo-doc.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png', 'icons/apple-touch-icon.png',
   'fonts/fonts.css', 'fonts/Barlow-400.woff2', 'fonts/Barlow-500.woff2', 'fonts/Barlow-600.woff2',
